@@ -68,6 +68,12 @@
       animation: gpsPulse 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
     }
 
+    /* Modal entrance fade animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     /* Route line animated flow on SVG map */
     @keyframes dashFlow {
       to { stroke-dashoffset: -36; }
@@ -391,7 +397,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-base font-extrabold text-slate-900">Best Runs &amp; Routes Right Now</h2>
-                <p id="routes-subtitle" class="text-xs text-slate-500 mt-0.5">Curated for 09:45 sun exposure, snow grip &amp; holiday crowd avoidance</p>
+                <p id="routes-subtitle" class="text-xs text-slate-500 mt-0.5">Curated for sun exposure, snow grip &amp; holiday crowd avoidance</p>
               </div>
               <span id="routes-time-pill" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold">
                 Morning Peak
@@ -1100,7 +1106,6 @@
           mapX: 145,
           mapY: 248,
           topX: 100,
-          mapY2: 148,
           topY: 148,
           baseElev: 1270,
           topElev: 2093,
@@ -1185,7 +1190,7 @@
         {
           id: 'early-seceda-corduroy',
           title: 'First-Tracks Seceda & La Longia Corduroy',
-          timeSlots: ['early'], // 08:00 - 10:00
+          timeSlots: ['early'],
           skill: 'red',
           zone: 'Ortisei & Seceda',
           duration: '65–80 min',
@@ -1374,8 +1379,38 @@
       ];
 
       // =====================================================================
-      // 5. APPLICATION STATE
+      // 5. PERSISTENCE, CLOCK & STATE
       // =====================================================================
+      const REPORTS_STORAGE_KEY = 'ortisei_ski_nav_reports_v1';
+
+      /** Safely loads user-submitted live queue wait overrides from localStorage */
+      function loadSavedReports() {
+        try {
+          const raw = localStorage.getItem(REPORTS_STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          // Expire crowd reports older than 2 hours
+          const cutoff = Date.now() - 2 * 60 * 60 * 1000;
+          const cleaned = {};
+          Object.keys(parsed).forEach((k) => {
+            if (parsed[k] && typeof parsed[k].mins === 'number' && parsed[k].ts > cutoff) {
+              cleaned[k] = parsed[k];
+            }
+          });
+          return cleaned;
+        } catch (err) {
+          return {};
+        }
+      }
+
+      /** Saves user-submitted live queue overrides to localStorage */
+      function saveReports() {
+        try {
+          localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(state.userReports));
+        } catch (err) {
+          // Ignore storage quota / private-browsing errors
+        }
+      }
 
       /** Returns current minutes since midnight in Ortisei local time (Europe/Rome, CET/CEST) */
       function getOrtiseiMinutesNow() {
@@ -1443,7 +1478,184 @@
         pinchWorldX: 0,
         pinchWorldY: 0
       };
-// ... existing code ... -->
+
+      // =====================================================================
+      // 6. GEOSPATIAL, TIME & WAIT-TIME HELPERS
+      // =====================================================================
+
+      /** Great-circle Haversine distance in kilometers */
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      /** Returns 8-point compass bearing (N, NE, E, etc.) from point 1 to point 2 */
+      function getCompassBearing(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+        const x =
+          Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+          Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+        const brng = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        return dirs[Math.round(brng / 45) % 8];
+      }
+
+      /** Formats distance nicely in meters (<1km) or kilometers */
+      function formatDistance(km) {
+        if (km < 1) return `${Math.max(10, Math.round(km * 1000))}m`;
+        return `${km.toFixed(1)} km`;
+      }
+
+      /** Formats minutes since midnight into 24-hour HH:MM string */
+      function formatMinutes(totalMins) {
+        const normalized = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+        const h = Math.floor(normalized / 60);
+        const m = normalized % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      /** Anchor points used to smoothly map real GPS <-> schematic SVG coordinates */
+      const GEO_ANCHORS = [
+        { lat: HOTEL_BASE.lat, lon: HOTEL_BASE.lon, mapX: HOTEL_BASE.mapX, mapY: HOTEL_BASE.mapY },
+        ...LOCATION_PRESETS.map((p) => ({ lat: p.lat, lon: p.lon, mapX: p.mapX, mapY: p.mapY })),
+        ...LIFTS.map((l) => ({ lat: l.lat, lon: l.lon, mapX: l.mapX, mapY: l.mapY }))
+      ];
+
+      /** Inverse-distance-weighted projection from real Val Gardena GPS to SVG (0..600, 0..540) */
+      function gpsToMapCoords(lat, lon) {
+        let sumW = 0;
+        let sumX = 0;
+        let sumY = 0;
+        for (const a of GEO_ANCHORS) {
+          const d = Math.hypot((lat - a.lat) * 1.45, lon - a.lon);
+          if (d < 0.00025) return { mapX: a.mapX, mapY: a.mapY };
+          const w = 1 / Math.pow(d, 2.4);
+          sumW += w;
+          sumX += w * a.mapX;
+          sumY += w * a.mapY;
+        }
+        return {
+          mapX: Math.max(16, Math.min(584, Math.round(sumX / sumW))),
+          mapY: Math.max(20, Math.min(520, Math.round(sumY / sumW)))
+        };
+      }
+
+      /** Inverse-distance-weighted projection from tapped SVG coordinates to approximate Val Gardena GPS */
+      function mapCoordsToGps(mapX, mapY) {
+        let sumW = 0;
+        let sumLat = 0;
+        let sumLon = 0;
+        for (const a of GEO_ANCHORS) {
+          const d = Math.hypot(mapX - a.mapX, mapY - a.mapY);
+          if (d < 2) return { lat: a.lat, lon: a.lon };
+          const w = 1 / Math.pow(d, 2.2);
+          sumW += w;
+          sumLat += w * a.lat;
+          sumLon += w * a.lon;
+        }
+        return {
+          lat: Number((sumLat / sumW).toFixed(5)),
+          lon: Number((sumLon / sumW).toFixed(5))
+        };
+      }
+
+      /** Describes the current ski-day window for UI badges & route selection */
+      function getTimePeriodInfo(mins) {
+        if (mins < 510) {
+          return { slot: 'early', label: 'Pre-Opening', icon: '🌄', pillClass: 'bg-sky-100 text-sky-800', bestZone: 'Ortisei – Furnes Queue', bestReason: 'Line up by 08:20 for first tracks' };
+        }
+        if (mins < 600) {
+          return { slot: 'early', label: 'Early Corduroy', icon: '🌅', pillClass: 'bg-sky-100 text-sky-800', bestZone: 'Seceda / La Longia', bestReason: 'Fresh groomers • Morning sun' };
+        }
+        if (mins < 720) {
+          return { slot: 'midmorning', label: 'Morning Peak', icon: '☀️', pillClass: 'bg-amber-100 text-amber-800', bestZone: 'Alpe di Siusi Plateau', bestReason: 'Low queues • Escapes Furnes line' };
+        }
+        if (mins < 840) {
+          return { slot: 'lunch', label: 'Lunch Window', icon: '🍝', pillClass: 'bg-emerald-100 text-emerald-800', bestZone: 'Seceda & Gardenissima', bestReason: 'Queues drop 60% during lunch' };
+        }
+        if (mins < 930) {
+          return { slot: 'afternoon', label: 'Golden Afternoon', icon: '🌤️', pillClass: 'bg-orange-100 text-orange-800', bestZone: 'Fermeda / Alpe di Siusi', bestReason: 'Warm southwest Alpenglow' };
+        }
+        if (mins <= 1020) {
+          return { slot: 'late', label: 'Last Lifts & Home Runs', icon: '🌇', pillClass: 'bg-rose-100 text-rose-800', bestZone: 'La Longia & Pilat', bestReason: 'Ski straight down to Ortisei' };
+        }
+        return { slot: 'late', label: 'Après-Ski / Lifts Closed', icon: '🌙', pillClass: 'bg-slate-200 text-slate-700', bestZone: 'Ortisei Pedestrian Zone', bestReason: 'Lifts reopen tomorrow 08:30' };
+      }
+
+      /** Computes real-time distance, bearing, open status, and holiday wait time for every lift */
+      function computeAllLifts() {
+        const mins = state.minutesOfDay;
+        const hour = Math.floor(mins / 60);
+        const frac = (mins % 60) / 60;
+
+        return LIFTS.map((lift) => {
+          const distKm = haversineKm(state.userLocation.lat, state.userLocation.lon, lift.lat, lift.lon);
+          const bearing = getCompassBearing(state.userLocation.lat, state.userLocation.lon, lift.lat, lift.lon);
+          const isOpen = mins >= lift.openMin && mins < lift.closeMin;
+          const minsUntilClose = lift.closeMin - mins;
+          const closingSoon = isOpen && minsUntilClose <= 30;
+
+          // Smoothly interpolate peak-week wait profile across the hour
+          let modelWait = 0;
+          if (isOpen) {
+            const w1 = lift.waitProfile[hour] !== undefined ? lift.waitProfile[hour] : 3;
+            const w2 = lift.waitProfile[hour + 1] !== undefined ? lift.waitProfile[hour + 1] : w1;
+            modelWait = Math.max(1, Math.round(w1 + (w2 - w1) * frac));
+          }
+
+          const report = state.userReports[lift.id];
+          const isReported = Boolean(report && isOpen);
+          const waitMins = isReported ? report.mins : modelWait;
+
+          return {
+            ...lift,
+            distKm,
+            bearing,
+            isOpen,
+            closingSoon,
+            minsUntilClose,
+            waitMins,
+            isReported
+          };
+        });
+      }
+
+      /** Non-blocking toast notification banner (never uses alert/confirm) */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const palette = {
+          success: 'bg-emerald-600 text-white border-emerald-400/40',
+          warning: 'bg-amber-600 text-white border-amber-400/40',
+          error: 'bg-rose-600 text-white border-rose-400/40',
+          info: 'bg-alpine-950 text-white border-sky-400/30'
+        };
+        const icon = { success: '✓', warning: '⚠️', error: '✕', info: '📍' }[type] || '📍';
+
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold transition-all duration-300 ${palette[type] || palette.info}`;
+        el.innerHTML = `<span class="shrink-0 font-extrabold">${icon}</span><span class="leading-snug">${message}</span>`;
+
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3400);
+      }
+
+      // =====================================================================
+      // 7. INTERACTIVE MAP PAN, PINCH-TO-ZOOM & RENDERING
+      // =====================================================================
+
       /** Converts screen/client coordinates accurately into the 600x540 SVG root coordinate system */
       function clientToSvgCoords(clientX, clientY) {
         const svg = document.getElementById('ski-map-svg');
@@ -1637,7 +1849,667 @@
 
         applyMapTransform();
       }
-// ... existing code ... -->
+
+      // =====================================================================
+      // 8. UI RENDERING FUNCTIONS
+      // =====================================================================
+
+      /** Updates top header clock, slider, location badge, and return cutoff alert */
+      function renderHeaderAndAlerts() {
+        const period = getTimePeriodInfo(state.minutesOfDay);
+        document.getElementById('display-time').textContent = `${formatMinutes(state.minutesOfDay)} CET`;
+        document.getElementById('display-period').textContent = period.label;
+        document.getElementById('time-badge-icon').textContent = period.icon;
+        document.getElementById('current-loc-short').textContent = state.userLocation.label;
+
+        const slider = document.getElementById('time-slider');
+        slider.value = Math.max(480, Math.min(1050, state.minutesOfDay));
+
+        const liveBtn = document.getElementById('btn-live-clock');
+        if (state.isLiveClock) {
+          liveBtn.textContent = '● Live CET';
+          liveBtn.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-500 text-white border border-emerald-400 hover:bg-emerald-400 transition';
+        } else {
+          liveBtn.textContent = 'Sync Live CET';
+          liveBtn.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-sky-200 border border-white/20 hover:bg-white/20 transition';
+        }
+
+        const gpsModePill = document.getElementById('gps-mode-pill');
+        if (state.userLocation.isRealGPS) {
+          gpsModePill.textContent = 'Live GPS Lock';
+          gpsModePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        } else {
+          gpsModePill.textContent = 'Simulated Pin';
+          gpsModePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        }
+
+        // Update Home Base hotel distance indicator
+        const hotelDistKm = haversineKm(state.userLocation.lat, state.userLocation.lon, HOTEL_BASE.lat, HOTEL_BASE.lon);
+        const hotelBearing = getCompassBearing(state.userLocation.lat, state.userLocation.lon, HOTEL_BASE.lat, HOTEL_BASE.lon);
+        const hotelPill = document.getElementById('hotel-distance-pill');
+        if (hotelDistKm < 0.12) {
+          hotelPill.textContent = 'At Hotel';
+          hotelPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        } else {
+          hotelPill.textContent = `${formatDistance(hotelDistKm)} ${hotelBearing} to Hotel`;
+          hotelPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30';
+        }
+
+        // Late-day return-to-Ortisei warning banner (15:15 – 16:45 when away from village)
+        const alertBanner = document.getElementById('return-alert-banner');
+        const alertText = document.getElementById('return-alert-text');
+        if (state.minutesOfDay >= 915 && state.minutesOfDay <= 1005 && hotelDistKm > 0.6) {
+          alertBanner.classList.remove('hidden');
+          if (state.userLocation.mapY > 345) {
+            alertText.textContent = 'Alpe di Siusi cutoff: Take Sole chair → ski Pilat home (or Mont Seuc gondola by 16:50) back to Aquila Residence.';
+          } else {
+            alertText.textContent = 'Seceda / Col Raiser cutoff: Ride Fermeda Express before 16:30 to ski La Longia home to Aquila Residence!';
+          }
+        } else {
+          alertBanner.classList.add('hidden');
+        }
+      }
+
+      /** Updates the 4 top KPI summary cards */
+      function renderOverviewStats(computedLifts) {
+        const period = getTimePeriodInfo(state.minutesOfDay);
+        const openLifts = computedLifts.filter((l) => l.isOpen);
+        const sortedByDist = [...openLifts].sort((a, b) => a.distKm - b.distKm);
+
+        const closestEl = document.getElementById('stat-closest-lift');
+        const closestMetaEl = document.getElementById('stat-closest-meta');
+        if (sortedByDist.length > 0) {
+          const top = sortedByDist[0];
+          closestEl.textContent = top.name;
+          closestMetaEl.textContent = `${formatDistance(top.distKm)} ${top.bearing} • ${top.waitMins} min wait`;
+        } else {
+          const nearestAny = [...computedLifts].sort((a, b) => a.distKm - b.distKm)[0];
+          closestEl.textContent = nearestAny ? nearestAny.name : 'All Lifts Closed';
+          closestMetaEl.textContent = 'Reopens 08:30 CET';
+        }
+
+        document.getElementById('stat-open-count').textContent = `${openLifts.length} / ${computedLifts.length} Open`;
+        const avgWait = openLifts.length
+          ? Math.round(openLifts.reduce((acc, l) => acc + l.waitMins, 0) / openLifts.length)
+          : 0;
+        document.getElementById('stat-avg-wait').textContent = openLifts.length
+          ? `Avg queue: ${avgWait} min`
+          : 'Lifts closed for evening';
+
+        document.getElementById('stat-best-zone').textContent = period.bestZone;
+        document.getElementById('stat-best-reason').textContent = period.bestReason;
+
+        const minsToFermeda = 990 - state.minutesOfDay;
+        if (minsToFermeda > 0 && minsToFermeda <= 90) {
+          document.getElementById('stat-cutoff').textContent = `${minsToFermeda}m left (Fermeda)`;
+          document.getElementById('stat-cutoff-sub').textContent = 'Last chair back to La Longia: 16:30';
+        } else {
+          document.getElementById('stat-cutoff').textContent = '16:30 Fermeda / 17:00 Siusi';
+          document.getElementById('stat-cutoff-sub').textContent = 'Sellaronda cutoff: 15:30';
+        }
+      }
+
+      /** Renders the filtered & sorted list of lift cards */
+      function renderLiftsList(computedLifts) {
+        let filtered = computedLifts.filter((lift) => {
+          if (state.selectedZone !== 'all' && lift.zone !== state.selectedZone) return false;
+          if (state.openOnly && !lift.isOpen) return false;
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (state.sortBy === 'wait') {
+            if (a.isOpen !== b.isOpen) return a.isOpen ? -1 : 1;
+            return a.waitMins - b.waitMins || a.distKm - b.distKm;
+          }
+          if (state.sortBy === 'elevation') {
+            return b.topElev - a.topElev;
+          }
+          return a.distKm - b.distKm;
+        });
+
+        document.getElementById('lifts-count-badge').textContent = String(filtered.length);
+        const container = document.getElementById('lifts-list');
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-sm">
+              <p class="text-2xl">🌙</p>
+              <p class="text-sm font-bold text-slate-800 mt-2">No lifts match your current filters</p>
+              <p class="text-xs text-slate-500 mt-1">Try unchecking "Show open lifts only" or drag the time slider between 08:30 and 16:45.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered
+          .map((lift, idx) => {
+            // Queue color badge styling
+            let waitBadgeClass = 'bg-slate-100 text-slate-500 border-slate-200';
+            let waitText = 'Closed';
+            if (lift.isOpen) {
+              waitText = `${lift.waitMins} min`;
+              if (lift.waitMins <= 5) waitBadgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+              else if (lift.waitMins <= 12) waitBadgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+              else waitBadgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+            }
+
+            const statusBadge = lift.isOpen
+              ? lift.closingSoon
+                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Closes in ${lift.minsUntilClose}m</span>`
+                : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">● Open</span>`
+              : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Closed</span>`;
+
+            const closestTag =
+              idx === 0 && state.sortBy === 'distance'
+                ? `<span class="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Nearest</span>`
+                : '';
+
+            const reportedTag = lift.isReported
+              ? `<span class="text-[10px] font-bold text-sky-600">• Live report</span>`
+              : '';
+
+            const runDots = lift.runs
+              .slice(0, 3)
+              .map((r) => {
+                const dot = r.diff === 'blue' ? 'bg-blue-500' : r.diff === 'red' ? 'bg-rose-500' : 'bg-slate-900';
+                return `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg"><span class="w-2 h-2 rounded-full ${dot}"></span>${r.name}</span>`;
+              })
+              .join('');
+
+            return `
+              <article
+                data-lift-id="${lift.id}"
+                class="lift-card cursor-pointer bg-white hover:border-sky-300 active:scale-[0.995] transition rounded-2xl p-4 shadow-sm border border-slate-200/80"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${closestTag}
+                      ${statusBadge}
+                      <span class="text-[11px] font-medium text-slate-400">${lift.zone}</span>
+                    </div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 truncate">${lift.name}</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      ${lift.type} • ${lift.baseElev}m → ${lift.topElev}m • ${formatMinutes(lift.openMin)}–${formatMinutes(lift.closeMin)}
+                    </p>
+                  </div>
+
+                  <div class="shrink-0 text-right">
+                    <div class="inline-flex flex-col items-end px-3 py-1.5 rounded-xl border ${waitBadgeClass}">
+                      <span class="text-sm sm:text-base font-extrabold leading-none tabular-nums">${waitText}</span>
+                      <span class="text-[10px] font-semibold opacity-80 mt-0.5">${lift.isOpen ? 'est. wait' : 'reopens 08:30'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">${runDots}</div>
+                  <div class="flex items-center gap-1.5 text-xs font-bold text-sky-700 shrink-0">
+                    <span>📍 ${formatDistance(lift.distKm)} ${lift.bearing}</span>
+                    ${reportedTag}
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        container.querySelectorAll('.lift-card').forEach((card) => {
+          card.addEventListener('click', () => openLiftModal(card.dataset.liftId));
+        });
+      }
+
+      /** Renders time-of-day recommended ski routes & runs */
+      function renderRoutesList() {
+        const period = getTimePeriodInfo(state.minutesOfDay);
+        document.getElementById('routes-subtitle').textContent = `Curated for ${formatMinutes(state.minutesOfDay)} CET sun exposure, snow grip & holiday crowd avoidance`;
+        const pill = document.getElementById('routes-time-pill');
+        pill.textContent = `${period.icon} ${period.label}`;
+        pill.className = `px-2.5 py-1 rounded-xl text-xs font-bold ${period.pillClass}`;
+
+        const skillFiltered = ROUTES.filter((r) => state.selectedSkill === 'all' || r.skill === state.selectedSkill);
+        // Rank routes matching the current time slot first
+        const ranked = [...skillFiltered].sort((a, b) => {
+          const aMatch = a.timeSlots.includes(period.slot) ? 1 : 0;
+          const bMatch = b.timeSlots.includes(period.slot) ? 1 : 0;
+          return bMatch - aMatch;
+        });
+
+        const container = document.getElementById('routes-list');
+        if (ranked.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200">No routes for this skill filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = ranked
+          .map((route) => {
+            const isNowPick = route.timeSlots.includes(period.slot);
+            const isHighlighted = state.highlightedRouteId === route.id;
+            const skillBadge =
+              route.skill === 'blue'
+                ? '<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-[11px] font-bold">🔵 Easy / Family</span>'
+                : route.skill === 'red'
+                ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-[11px] font-bold">🔴 Intermediate</span>'
+                : '<span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">⚫ Advanced</span>';
+
+            const stepsHtml = route.steps
+              .map(
+                (step, i) => `
+                  <li class="flex items-start gap-2 text-xs text-slate-700">
+                    <span class="w-4 h-4 rounded-full bg-sky-100 text-sky-800 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <span>${step}</span>
+                  </li>
+                `
+              )
+              .join('');
+
+            return `
+              <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border ${isHighlighted ? 'border-amber-400 ring-2 ring-amber-200' : isNowPick ? 'border-sky-200' : 'border-slate-200/80'} space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                      ${isNowPick ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wide">★ Ideal Right Now</span>' : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold uppercase">Other Window</span>'}
+                      ${skillBadge}
+                      <span class="text-[11px] font-medium text-slate-500">${route.zone}</span>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900">${route.title}</h3>
+                  </div>
+                  <button
+                    type="button"
+                    data-route-id="${route.id}"
+                    class="btn-highlight-route shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                      isHighlighted
+                        ? 'bg-amber-500 text-white shadow-sm'
+                        : 'bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200'
+                    }"
+                  >
+                    ${isHighlighted ? '✓ Showing on Map' : '🗺️ Show on Map'}
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-[11px]">
+                  <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
+                    <span class="text-slate-400 block">Duration</span>
+                    <span class="font-bold text-slate-800">${route.duration}</span>
+                  </div>
+                  <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
+                    <span class="text-slate-400 block">Sun / Snow</span>
+                    <span class="font-bold text-slate-800">${route.sunRating}</span>
+                  </div>
+                  <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
+                    <span class="text-slate-400 block">Crowds</span>
+                    <span class="font-bold text-slate-800">${route.crowdAvoidance}</span>
+                  </div>
+                </div>
+
+                <p class="text-xs text-slate-600 leading-relaxed bg-sky-50/60 border border-sky-100 rounded-xl p-2.5">
+                  <strong class="text-sky-900">Why now:</strong> ${route.whyNow}
+                </p>
+
+                <ol class="space-y-1.5 pt-1">${stepsHtml}</ol>
+              </article>
+            `;
+          })
+          .join('');
+
+        container.querySelectorAll('.btn-highlight-route').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.routeId;
+            state.highlightedRouteId = state.highlightedRouteId === id ? null : id;
+            renderAll();
+            if (state.highlightedRouteId) {
+              if (window.innerWidth < 1024) {
+                switchTab('map');
+              }
+              showToast('Route highlighted on the map in gold!', 'info');
+            }
+          });
+        });
+      }
+
+      /** Renders quick-jump simulation preset buttons below map & in location modal */
+      function renderPresetButtons() {
+        const mapStrip = document.getElementById('preset-buttons');
+        const modalList = document.getElementById('modal-presets-list');
+
+        mapStrip.innerHTML = LOCATION_PRESETS.map((p) => {
+          const active = !state.userLocation.isRealGPS && state.userLocation.label === p.label;
+          return `
+            <button
+              type="button"
+              data-preset-id="${p.id}"
+              class="preset-btn text-left px-2.5 py-2 rounded-xl text-xs font-bold truncate transition ${
+                active
+                  ? 'bg-sky-600 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }"
+            >
+              📍 ${p.label}
+            </button>
+          `;
+        }).join('');
+
+        modalList.innerHTML = LOCATION_PRESETS.map((p) => {
+          const active = !state.userLocation.isRealGPS && state.userLocation.label === p.label;
+          return `
+            <button
+              type="button"
+              data-preset-id="${p.id}"
+              class="preset-btn w-full flex items-center justify-between p-3 rounded-2xl border text-left transition ${
+                active
+                  ? 'bg-sky-50 border-sky-500 text-sky-950'
+                  : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-800'
+              }"
+            >
+              <div>
+                <p class="text-sm font-bold">${p.label}</p>
+                <p class="text-xs text-slate-500">${p.sub}</p>
+              </div>
+              <span class="text-xs font-bold ${active ? 'text-sky-600' : 'text-slate-400'}">${active ? 'Active' : 'Select'}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = LOCATION_PRESETS.find((p) => p.id === btn.dataset.presetId);
+            if (!preset) return;
+            state.userLocation = {
+              lat: preset.lat,
+              lon: preset.lon,
+              mapX: preset.mapX,
+              mapY: preset.mapY,
+              label: preset.label,
+              isRealGPS: false
+            };
+            closeLocationModal();
+            renderAll();
+            showToast(`Location set to ${preset.label}`, 'info');
+          });
+        });
+      }
+
+      /** Master render pipeline */
+      function renderAll() {
+        const computedLifts = computeAllLifts();
+        renderHeaderAndAlerts();
+        renderOverviewStats(computedLifts);
+        renderLiftsList(computedLifts);
+        renderRoutesList();
+        renderPresetButtons();
+        renderMap(computedLifts);
+      }
+
+      // =====================================================================
+      // 9. MODALS, NAVIGATION & GEOLOCATION
+      // =====================================================================
+
+      function setLocationToHotel() {
+        state.userLocation = {
+          lat: HOTEL_BASE.lat,
+          lon: HOTEL_BASE.lon,
+          mapX: HOTEL_BASE.mapX,
+          mapY: HOTEL_BASE.mapY,
+          label: LOCATION_PRESETS[0].label,
+          isRealGPS: false
+        };
+        renderAll();
+        showToast('Pin centered on Aquila Dolomites Residence', 'info');
+      }
+
+      function openLiftModal(liftId) {
+        const computedLifts = computeAllLifts();
+        const lift = computedLifts.find((l) => l.id === liftId);
+        if (!lift) return;
+
+        state.activeModalLiftId = liftId;
+        document.getElementById('modal-lift-type').textContent = lift.type;
+        const statusEl = document.getElementById('modal-lift-status');
+        statusEl.textContent = lift.isOpen ? (lift.closingSoon ? `Closes in ${lift.minsUntilClose}m` : 'Open') : 'Closed';
+        statusEl.className = lift.isOpen
+          ? 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300'
+          : 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-500/30 text-slate-200';
+
+        document.getElementById('modal-lift-name').textContent = lift.name;
+        document.getElementById('modal-lift-zone').textContent = `${lift.zone} • ${lift.baseElev}m → ${lift.topElev}m`;
+        document.getElementById('modal-wait').textContent = lift.isOpen ? `${lift.waitMins} min` : 'Closed';
+        document.getElementById('modal-distance').textContent = `${formatDistance(lift.distKm)} ${lift.bearing}`;
+        document.getElementById('modal-hours').textContent = `${formatMinutes(lift.openMin)}–${formatMinutes(lift.closeMin)}`;
+        document.getElementById('modal-tip').textContent = lift.tip;
+
+        const walkBox = document.getElementById('modal-hotel-walk');
+        const walkText = document.getElementById('modal-hotel-walk-text');
+        if (HOTEL_BASE.walkNotes[lift.id]) {
+          walkBox.classList.remove('hidden');
+          walkText.textContent = HOTEL_BASE.walkNotes[lift.id];
+        } else {
+          walkBox.classList.add('hidden');
+        }
+
+        document.getElementById('modal-runs').innerHTML = lift.runs
+          .map((r) => {
+            const cls =
+              r.diff === 'blue'
+                ? 'bg-blue-50 text-blue-800 border-blue-200'
+                : r.diff === 'red'
+                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                : 'bg-slate-900 text-white border-slate-900';
+            return `<span class="px-2.5 py-1 rounded-xl border text-xs font-bold">${r.diff === 'blue' ? '🔵' : r.diff === 'red' ? '🔴' : '⚫'} ${r.name}</span>`.replace(
+              'rounded-xl border',
+              `rounded-xl border ${cls}`
+            );
+          })
+          .join('');
+
+        const resetBtn = document.getElementById('btn-reset-report');
+        if (state.userReports[lift.id]) resetBtn.classList.remove('hidden');
+        else resetBtn.classList.add('hidden');
+
+        document.getElementById('btn-modal-gmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${lift.lat},${lift.lon}&travelmode=walking`;
+        document.getElementById('lift-modal').classList.remove('hidden');
+      }
+
+      function closeLiftModal() {
+        state.activeModalLiftId = null;
+        document.getElementById('lift-modal').classList.add('hidden');
+      }
+
+      function openLocationModal() {
+        document.getElementById('location-modal').classList.remove('hidden');
+      }
+
+      function closeLocationModal() {
+        document.getElementById('location-modal').classList.add('hidden');
+      }
+
+      /** Requests device GPS and snaps user marker onto the Val Gardena ski area */
+      function detectUserGPS() {
+        const btnLabel = document.getElementById('gps-btn-label');
+        if (!('geolocation' in navigator)) {
+          showToast('GPS is not supported in this browser. Tap the map or pick a preset!', 'warning');
+          return;
+        }
+
+        btnLabel.textContent = 'Locating…';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            btnLabel.textContent = 'Use My GPS';
+            const { latitude, longitude } = pos.coords;
+            const distFromOrtisei = haversineKm(latitude, longitude, HOTEL_BASE.lat, HOTEL_BASE.lon);
+
+            if (distFromOrtisei > 25) {
+              closeLocationModal();
+              showToast(
+                `GPS works! You are ${Math.round(distFromOrtisei)} km from Ortisei right now — keeping your pin at Aquila Residence for trip preview.`,
+                'info'
+              );
+              return;
+            }
+
+            const mapped = gpsToMapCoords(latitude, longitude);
+            state.userLocation = {
+              lat: latitude,
+              lon: longitude,
+              mapX: mapped.mapX,
+              mapY: mapped.mapY,
+              label: 'Live GPS',
+              isRealGPS: true
+            };
+            closeLocationModal();
+            renderAll();
+            showToast('Live GPS locked in Val Gardena! Lifts ranked by real distance.', 'success');
+          },
+          (err) => {
+            btnLabel.textContent = 'Use My GPS';
+            const msg =
+              err.code === 1
+                ? 'Location permission denied. Enable Location for Safari/Chrome or use a preset.'
+                : 'Could not get a GPS fix right now. Try moving outdoors or use a preset.';
+            showToast(msg, 'warning');
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+        );
+      }
+
+      /** Switches active tab and syncs desktop split-view vs mobile single-panel view */
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        syncResponsiveVisibility();
+      }
+
+      function syncResponsiveVisibility() {
+        const isDesktop = window.innerWidth >= 1024;
+        const panels = {
+          lifts: document.getElementById('panel-lifts'),
+          routes: document.getElementById('panel-routes'),
+          tips: document.getElementById('panel-tips'),
+          map: document.getElementById('panel-map')
+        };
+
+        // On desktop, map is always visible in the right column; left column shows lifts/routes/tips
+        const leftTab = isDesktop && state.activeTab === 'map' ? 'lifts' : state.activeTab;
+
+        Object.keys(panels).forEach((key) => {
+          const el = panels[key];
+          if (!el) return;
+          if (isDesktop) {
+            if (key === 'map' || key === leftTab) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+          } else {
+            if (key === state.activeTab) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+          }
+        });
+
+        // Sync desktop tab styles
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === leftTab;
+          btn.className = active
+            ? 'tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition bg-alpine-900 text-white shadow-sm'
+            : 'tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100';
+        });
+
+        // Sync mobile bottom nav styles
+        document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+          const active = btn.dataset.mobileTab === state.activeTab;
+          btn.className = active
+            ? 'mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-sky-50 text-sky-600 font-bold'
+            : 'mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium';
+        });
+      }
+
+      // =====================================================================
+      // 10. EVENT INITIALIZATION
+      // =====================================================================
+      function initEvents() {
+        // GPS & Location Picker Controls
+        document.getElementById('btn-gps').addEventListener('click', detectUserGPS);
+        document.getElementById('btn-modal-use-gps').addEventListener('click', detectUserGPS);
+        document.getElementById('btn-open-sim').addEventListener('click', openLocationModal);
+        document.getElementById('btn-close-loc-modal').addEventListener('click', closeLocationModal);
+        document.getElementById('location-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'location-modal') closeLocationModal();
+        });
+        document.getElementById('btn-jump-hotel').addEventListener('click', setLocationToHotel);
+
+        // Return Alert CTA
+        document.getElementById('btn-show-return-route').addEventListener('click', () => {
+          const targetRoute = state.userLocation.mapY > 345 ? 'late-pilat-home' : 'late-longia-home';
+          state.highlightedRouteId = targetRoute;
+          renderAll();
+          switchTab('routes');
+          showToast('Showing best ski-home route to Aquila Residence!', 'info');
+        });
+
+        // Time-of-Day Scrubber & Live CET Sync
+        document.getElementById('time-slider').addEventListener('input', (e) => {
+          state.isLiveClock = false;
+          state.minutesOfDay = parseInt(e.target.value, 10);
+          renderAll();
+        });
+
+        document.getElementById('btn-live-clock').addEventListener('click', () => {
+          state.isLiveClock = true;
+          state.minutesOfDay = getOrtiseiMinutesNow();
+          renderAll();
+          showToast(`Synced to live Ortisei time (${formatMinutes(state.minutesOfDay)} CET)`, 'success');
+        });
+
+        // Desktop & Mobile Tabs
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.mobileTab));
+        });
+
+        // Lifts Sort & Filters
+        document.getElementById('sort-select').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById('toggle-open-only').addEventListener('change', (e) => {
+          state.openOnly = e.target.checked;
+          renderAll();
+        });
+
+        document.querySelectorAll('.zone-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.selectedZone = chip.dataset.zone;
+            document.querySelectorAll('.zone-chip').forEach((c) => {
+              const active = c.dataset.zone === state.selectedZone;
+              c.className = active
+                ? 'zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white transition'
+                : 'zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            renderAll();
+          });
+        });
+
+        // Route Skill Filter Chips
+        document.querySelectorAll('.skill-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.selectedSkill = chip.dataset.skill;
+            document.querySelectorAll('.skill-chip').forEach((c) => {
+              const active = c.dataset.skill === state.selectedSkill;
+              if (active) {
+                c.className = 'skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-alpine-900 text-white transition';
+              } else if (c.dataset.skill === 'blue') {
+                c.className = 'skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition';
+              } else if (c.dataset.skill === 'red') {
+                c.className = 'skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition';
+              } else if (c.dataset.skill === 'black') {
+                c.className = 'skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition';
+              } else {
+                c.className = 'skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+              }
+            });
+            renderRoutesList();
+          });
+        });
+
         // Interactive SVG Map: Touch Pinch-to-Zoom, 1-Finger Pan, Mouse Drag/Wheel & Tap-to-Pin
         const mapSvg = document.getElementById('ski-map-svg');
 
@@ -1886,7 +2758,7 @@
         window.addEventListener('resize', syncResponsiveVisibility);
       }
 
-      // Initialize app on window load
+      // Initialize app once DOM is ready
       window.addEventListener('DOMContentLoaded', () => {
         initEvents();
         renderAll();

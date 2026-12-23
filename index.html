@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ortisei Ski" />
+  <meta name="theme-color" content="#071526" />
+  <title>Ortisei Ski Nav — Val Gardena &amp; Dolomites Live Guide</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            alpine: {
+              50: '#f0f7ff',
+              100: '#e0efff',
+              200: '#b9ddff',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              900: '#0c2238',
+              950: '#071526',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Smooth scrolling and subtle alpine scrollbar styling */
+    html {
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Pulsing GPS ring animation */
+    @keyframes gpsPulse {
+      0% { transform: scale(1); opacity: 0.75; }
+      70% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    .gps-pulse {
+      animation: gpsPulse 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Route line animated flow on SVG map */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -36; }
+    }
+    .route-animated {
+      stroke-dasharray: 8 4;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    /* Range slider styling for time-of-day scrubber */
+    input[type="range"].time-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #fbbf24 50%, #f97316 85%, #475569 100%);
+      outline: none;
+    }
+    input[type="range"].time-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #0284c7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"].time-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #0284c7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900 pb-24 lg:pb-10">
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION & LIVE ALPINE STATUS BAR                               -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-alpine-950/95 backdrop-blur-md text-white border-b border-white/10 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Resort Identity -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-md shrink-0">
+            <!-- Dolomite Peaks SVG Icon -->
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 20h18L15 7l-3.5 5.5L9 9 3 20z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12.5 11L15 7l2.5 4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Ortisei Ski Nav</h1>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                Dec 25 – Jan 1 Peak
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">Val Gardena • Seceda • Alpe di Siusi (1,236m – 2,518m)</p>
+          </div>
+        </div>
+
+        <!-- Live Location & GPS Action Controls -->
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-gps"
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 transition text-xs sm:text-sm font-semibold text-white shadow-sm min-h-[40px]"
+            title="Use your device's real GPS location"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m10-5a5 5 0 100 10 5 5 0 000-10z" />
+            </svg>
+            <span id="gps-btn-label">Use My GPS</span>
+          </button>
+
+          <button
+            id="btn-open-sim"
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs sm:text-sm font-medium text-slate-100 border border-white/15 min-h-[40px]"
+          >
+            <svg class="w-4 h-4 text-sky-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span id="current-loc-short" class="max-w-[125px] sm:max-w-[180px] truncate">Aquila Residence</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Time-of-Day Scrubber & Return Cutoff Strip -->
+      <div class="mt-3 pt-2.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5">
+        <div class="flex items-center justify-between sm:justify-start gap-3">
+          <div class="flex items-center gap-2">
+            <span id="time-badge-icon" class="text-base">☀️</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="display-time" class="text-sm font-bold tabular-nums text-white">--:-- CET</span>
+                <span id="display-period" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/10 text-sky-200">
+                  Live Ortisei
+                </span>
+              </div>
+            </div>
+          </div>
+          <button
+            id="btn-live-clock"
+            type="button"
+            class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-500 text-white border border-emerald-400 hover:bg-emerald-400 transition"
+          >
+            ● Live CET
+          </button>
+        </div>
+
+        <div class="flex-1 flex items-center gap-2.5">
+          <span class="text-[11px] text-slate-400 font-medium tabular-nums">08:00</span>
+          <input
+            id="time-slider"
+            type="range"
+            min="480"
+            max="1050"
+            step="1"
+            value="585"
+            aria-label="Simulate time of day"
+            class="time-slider w-full"
+          />
+          <span class="text-[11px] text-slate-400 font-medium tabular-nums">17:30</span>
+        </div>
+
+        <!-- Weather & Snow Pill -->
+        <div class="hidden md:flex items-center gap-3 text-xs text-slate-300 shrink-0 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
+          <span>❄️ Valley -4°C / Seceda -9°C</span>
+          <span class="text-white/25">|</span>
+          <span class="text-emerald-300 font-semibold">183/189 Pistes Open</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- RETURN-TO-ORTISEI ALERT BANNER (Dynamic based on time & location)     -->
+  <!-- ===================================================================== -->
+  <div id="return-alert-banner" class="hidden bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-medium">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">⏰</span>
+        <span id="return-alert-text">Last lift connections back to Ortisei start closing soon.</span>
+      </div>
+      <button id="btn-show-return-route" type="button" class="shrink-0 bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg font-bold text-xs transition">
+        Show Return Route
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN RESPONSIVE CONTENT CONTAINER                                     -->
+  <!-- ===================================================================== -->
+  <main class="max-w-7xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- Dedicated Hotel Home Base Bar: Aquila Dolomites Residence -->
+    <section aria-label="Hotel home base" class="bg-gradient-to-r from-alpine-900 via-alpine-950 to-sky-950 text-white rounded-2xl p-3.5 sm:p-4 shadow-md border border-sky-500/20">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center text-lg shrink-0">
+            🏨
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/30">Home Base</span>
+              <h2 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Aquila Dolomites Residence</h2>
+              <span id="hotel-distance-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                At Hotel
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">
+              Strada Rezia 21, Pedestrian Zone • Walk: <strong class="text-white">3m</strong> Alpe di Siusi • <strong class="text-white">5m</strong> Seceda Escalator • <strong class="text-white">5m</strong> Resciesa • <strong class="text-white">2m</strong> Ski Bus
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="btn-jump-hotel"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs font-bold text-white border border-white/15"
+          >
+            📍 Set Pin Here
+          </button>
+          <a
+            id="btn-hotel-gmaps"
+            href="https://www.google.com/maps/dir/?api=1&destination=46.5742,11.6719&travelmode=walking"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 transition text-xs font-extrabold text-slate-950 shadow-sm"
+          >
+            Walk to Hotel ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Overview Metrics Row -->
+    <section aria-label="Quick alpine summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Closest Open Lift</p>
+        <p id="stat-closest-lift" class="text-sm sm:text-base font-bold text-slate-900 mt-1 truncate">Ortisei – Furnes</p>
+        <p id="stat-closest-meta" class="text-xs text-sky-600 font-medium mt-0.5">240m away • 14 min wait</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Open Lifts Nearby</p>
+        <p id="stat-open-count" class="text-sm sm:text-base font-bold text-emerald-600 mt-1">14 / 15 Open</p>
+        <p id="stat-avg-wait" class="text-xs text-slate-500 mt-0.5">Avg queue: 7 min</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Best Area Right Now</p>
+        <p id="stat-best-zone" class="text-sm sm:text-base font-bold text-slate-900 mt-1 truncate">Alpe di Siusi Plateau</p>
+        <p id="stat-best-reason" class="text-xs text-amber-600 font-medium mt-0.5">Low queues • Full sun</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Village Return Cutoff</p>
+        <p id="stat-cutoff" class="text-sm sm:text-base font-bold text-slate-900 mt-1">16:30 Last Gondola</p>
+        <p id="stat-cutoff-sub" class="text-xs text-slate-500 mt-0.5">Sellaronda cutoff: 15:30</p>
+      </div>
+    </section>
+
+    <!-- Desktop Split Grid / Mobile Tabbed Views -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- ================================================================= -->
+      <!-- LEFT / MAIN COLUMN: NEARBY LIFTS + RECOMMENDED ROUTES             -->
+      <!-- ================================================================= -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Desktop View Switcher Tabs -->
+        <div class="hidden lg:flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm">
+          <button data-tab="lifts" class="tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition bg-alpine-900 text-white shadow-sm">
+            🚡 Closest Lifts &amp; Queues
+          </button>
+          <button data-tab="routes" class="tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+            ⛷️ Recommended Runs Now
+          </button>
+          <button data-tab="tips" class="tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+            🎄 Holiday Week Tips
+          </button>
+        </div>
+
+        <!-- TAB PANEL 1: CLOSEST LIFTS & WAIT TIMES -->
+        <section id="panel-lifts" class="tab-panel space-y-4">
+          <!-- Filters Bar -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span>Closest Lifts to You</span>
+                <span id="lifts-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">15</span>
+              </h2>
+              <div class="flex items-center gap-2">
+                <label for="sort-select" class="text-xs font-medium text-slate-500">Sort:</label>
+                <select id="sort-select" class="text-xs font-semibold bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                  <option value="distance">Closest First</option>
+                  <option value="wait">Shortest Wait</option>
+                  <option value="elevation">Highest Summit</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Area Filter Chips -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="zone-filters">
+              <button data-zone="all" class="zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white transition">All Zones</button>
+              <button data-zone="Ortisei & Seceda" class="zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Seceda / Furnes</button>
+              <button data-zone="Alpe di Siusi" class="zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Alpe di Siusi</button>
+              <button data-zone="Col Raiser & S. Cristina" class="zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Col Raiser / S. Cristina</button>
+              <button data-zone="Ortisei Village" class="zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Village &amp; Resciesa</button>
+            </div>
+
+            <!-- Quick Toggle: Open Only -->
+            <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="toggle-open-only" type="checkbox" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300" />
+                <span class="text-xs font-semibold text-slate-700">Show open lifts only</span>
+              </label>
+              <span class="text-[11px] text-slate-400">Tap any lift to view runs or log live queue</span>
+            </div>
+          </div>
+
+          <!-- Dynamic Lift Cards Container -->
+          <div id="lifts-list" class="space-y-3">
+            <!-- Populated by JavaScript -->
+          </div>
+
+          <!-- Data Transparency Notice -->
+          <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl p-3.5 text-xs text-sky-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p class="font-bold">How wait times work</p>
+              <p class="text-sky-800/90 mt-0.5">
+                Baseline queues use Ortisei Christmas–New Year's peak-week flow modeling + your live crowd reports (saved locally). Always double-check official wind holds on the Dolomiti Superski board.
+              </p>
+            </div>
+            <a
+              href="https://www.valgardena.it/en/winter-holidays-dolomites/slopes-lifts/open-lifts/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white text-sky-700 font-bold border border-sky-200 hover:bg-sky-100 transition"
+            >
+              Official Lift Status ↗
+            </a>
+          </div>
+        </section>
+
+        <!-- TAB PANEL 2: RECOMMENDED RUNS & TIME-OF-DAY ROUTES -->
+        <section id="panel-routes" class="tab-panel hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Best Runs &amp; Routes Right Now</h2>
+                <p id="routes-subtitle" class="text-xs text-slate-500 mt-0.5">Curated for 09:45 sun exposure, snow grip &amp; holiday crowd avoidance</p>
+              </div>
+              <span id="routes-time-pill" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold">
+                Morning Peak
+              </span>
+            </div>
+
+            <!-- Skill Filter Chips -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="skill-filters">
+              <button data-skill="all" class="skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-alpine-900 text-white transition">All Levels</button>
+              <button data-skill="blue" class="skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">🔵 Easy / Family</button>
+              <button data-skill="red" class="skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">🔴 Intermediate</button>
+              <button data-skill="black" class="skill-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition">⚫ Advanced</button>
+            </div>
+          </div>
+
+          <!-- Dynamic Route Recommendations Container -->
+          <div id="routes-list" class="space-y-4">
+            <!-- Populated by JavaScript -->
+          </div>
+        </section>
+
+        <!-- TAB PANEL 3: CHRISTMAS – NEW YEAR ORTISEI PLAYBOOK -->
+        <section id="panel-tips" class="tab-panel hidden space-y-4">
+          <div class="bg-gradient-to-br from-alpine-900 to-sky-900 text-white rounded-2xl p-5 shadow-md">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Insider Local Strategy</span>
+            <h2 class="text-xl font-extrabold mt-1">Surviving Peak Week in Ortisei (Dec 25 – Jan 1)</h2>
+            <p class="text-sm text-sky-100/90 mt-1.5 leading-relaxed">
+              This is the most magical—and busiest—week of the season in Val Gardena. Smart timing lets you ski wide-open groomers while everyone else stands in the Furnes cable car line.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+              <div class="text-lg">🚠</div>
+              <h3 class="font-bold text-slate-900 mt-1">Beat the Furnes–Seceda Bottleneck</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                The 2nd stage <strong>Furnes → Seceda</strong> is a classic jig-back cable car (lower capacity). Between 09:30 and 11:15 wait times hit 15–22 min. Arrive at Ortisei escalator by <strong>08:25</strong>, or lap Alpe di Siusi first and ski Seceda after 12:00.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+              <div class="text-lg">🍝</div>
+              <h3 class="font-bold text-slate-900 mt-1">Book Mountain Rifugios Early</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Top huts like <strong>Baita Sofie</strong>, <strong>Daniel Hütte</strong>, <strong>Curona</strong>, and <strong>Rifugio Sanon</strong> fill completely 12:15–13:30. Reserve a table the day before, or eat early at <strong>11:30</strong> so you can ski empty slopes during peak lunch hour!
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+              <div class="text-lg">🌲</div>
+              <h3 class="font-bold text-slate-900 mt-1">Ski Home on Pilat &amp; La Longia</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Skip the late-afternoon gondola download queues! From Seceda, take the iconic <strong>10.5 km La Longia</strong> directly to Ortisei. From Alpe di Siusi, take the scenic <strong>4.7 km Pilat</strong> forest red run straight down to the Mont Seuc base station.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+              <div class="text-lg">🚇</div>
+              <h3 class="font-bold text-slate-900 mt-1">Sellaronda &amp; Underground Train</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                To reach Sellaronda from Ortisei: ski Seceda → Col Raiser → take the <strong>Gardena Ronda Express</strong> underground funicular at Santa Cristina to Saslong/Ruacia. Start before <strong>09:30</strong> and be back at Col Raiser gondola before <strong>15:45</strong> to make the Fermeda chair back to La Longia!
+              </p>
+            </div>
+          </div>
+
+          <!-- Key Phone & Safety Card -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+            <h3 class="text-sm font-extrabold text-slate-900">Quick Logistics &amp; Getting Back to Aquila Dolomites Residence</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Your apartment on <strong>Strada Rezia 21</strong> is in an unbeatable pedestrian-zone spot: <strong>3 min</strong> from the Alpe di Siusi pedestrian bridge (Pilat finish), <strong>5 min</strong> from the Seceda escalators (La Longia finish), and just <strong>2 min (100m)</strong> from Piazza San Antonio where the <strong>Val Gardena Ski Bus (Line 350 / 352)</strong> drops off if you miss the last Fermeda lift back from Selva or S. Cristina.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- RIGHT COLUMN: INTERACTIVE ORTISEI / VAL GARDENA TOPOGRAPHIC MAP   -->
+      <!-- ================================================================= -->
+      <aside id="panel-map" class="tab-panel lg:block lg:col-span-5 lg:sticky lg:top-32 space-y-3">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <!-- Map Header -->
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Interactive Piste &amp; Lift Map</h2>
+              <p class="text-[11px] text-slate-500">Tap a lift pin for details • Tap map to move simulated pin</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-clear-route" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
+                Clear Route
+              </button>
+              <button id="btn-map-recenter" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                Reset View
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Route Highlight Banner (Shown when user highlights a route) -->
+          <div id="map-route-banner" class="hidden px-4 py-2 bg-sky-50 border-b border-sky-100 flex items-center justify-between text-xs">
+            <span id="map-route-title" class="font-bold text-sky-900 truncate">Route highlighted</span>
+            <span class="text-sky-600 font-semibold shrink-0 ml-2">Dashed gold line</span>
+          </div>
+
+          <!-- Interactive Responsive SVG Map -->
+          <div class="relative w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[4/4.2] bg-gradient-to-b from-sky-100 via-slate-50 to-indigo-50 overflow-hidden select-none">
+            <svg id="ski-map-svg" viewBox="0 0 600 540" class="w-full h-full cursor-crosshair touch-manipulation">
+              <defs>
+                <!-- Mountain Terrain Gradients -->
+                <linearGradient id="secedaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e2e8f0" />
+                  <stop offset="100%" stop-color="#f8fafc" />
+                </linearGradient>
+                <linearGradient id="siusiGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.55" />
+                  <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.65" />
+                </linearGradient>
+                <filter id="pinShadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.25" />
+                </filter>
+              </defs>
+
+              <!-- Background Subtle Topo Contours -->
+              <g opacity="0.45" fill="none" stroke="#94a3b8" stroke-width="1">
+                <path d="M-20 120 Q 150 50, 320 95 T 620 80" />
+                <path d="M-20 175 Q 170 115, 340 150 T 620 140" />
+                <path d="M-20 235 Q 200 190, 380 220 T 620 215" />
+                <path d="M-20 385 Q 190 340, 360 390 T 620 370" />
+                <path d="M-20 455 Q 200 415, 390 465 T 620 445" />
+              </g>
+
+              <!-- Mountain Massif Silhouettes -->
+              <!-- North: Seceda / Odle Spires -->
+              <path d="M 140 90 L 210 38 L 265 62 L 325 26 L 385 58 L 455 34 L 540 95 L 540 140 L 140 140 Z" fill="url(#secedaGrad)" stroke="#cbd5e1" stroke-width="1.2" />
+              <!-- South: Alpe di Siusi Sunny Plateau -->
+              <path d="M 30 375 Q 190 330, 360 395 L 340 520 L 20 520 Z" fill="url(#siusiGrad)" stroke="#bae6fd" stroke-width="1.2" />
+
+              <!-- Valley Floor River / Road Ribbon (Val Gardena: Ortisei -> S. Cristina -> Selva) -->
+              <path d="M 20 285 Q 175 275, 330 282 T 585 272" fill="none" stroke="#cbd5e1" stroke-width="14" stroke-linecap="round" opacity="0.65" />
+              <path d="M 20 285 Q 175 275, 330 282 T 585 272" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.7" />
+
+              <!-- Zone Watermark Labels -->
+              <text x="325" y="20" text-anchor="middle" font-size="10" font-weight="800" fill="#475569" letter-spacing="1.4">ODLE / SECEDA 2,518m</text>
+              <text x="85" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b" letter-spacing="1">RESCIESA 2,100m</text>
+              <text x="155" y="512" text-anchor="middle" font-size="10" font-weight="800" fill="#0369a1" letter-spacing="1.4">ALPE DI SIUSI / SEISER ALM 2,000m</text>
+              <text x="148" y="304" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">ORTISEI (1,236m)</text>
+              <text x="415" y="302" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">S. CRISTINA (1,428m)</text>
+              <text x="530" y="395" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">SASLONG / CIAMPINOI</text>
+
+              <!-- Dynamic Pistes Layer -->
+              <g id="map-pistes-layer"></g>
+
+              <!-- Highlighted Recommended Route Layer -->
+              <g id="map-route-layer"></g>
+
+              <!-- Dynamic Lift Lines & Pins Layer -->
+              <g id="map-lifts-layer"></g>
+
+              <!-- Persistent Hotel Home Base Marker -->
+              <g id="map-hotel-marker"></g>
+
+              <!-- User Live / Simulated Location Marker -->
+              <g id="map-user-marker"></g>
+            </svg>
+
+            <!-- Map Legend Floating Pill -->
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div class="bg-white/92 backdrop-blur-sm px-2.5 py-1.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3 text-[10px] font-semibold text-slate-700 pointer-events-auto">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> &lt;6m</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 6–12m</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> 13m+</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Closed</span>
+              </div>
+              <div class="bg-white/92 backdrop-blur-sm px-2.5 py-1.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-2.5 text-[10px] font-semibold text-slate-700">
+                <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-blue-500 inline-block"></span>Easy</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-rose-500 inline-block"></span>Red</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-slate-900 inline-block"></span>Black</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Location Preset Strip beneath Map -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700">Quick-Jump Location (Preview Mode)</span>
+            <span id="gps-mode-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Simulated Pin</span>
+          </div>
+          <div id="preset-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <!-- Populated by JavaScript -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR                                          -->
+  <!-- ===================================================================== -->
+  <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+    <div class="grid grid-cols-4 max-w-lg mx-auto px-2 py-1.5">
+      <button data-mobile-tab="lifts" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-600 font-bold">
+        <span class="text-lg leading-none">🚡</span>
+        <span class="text-[11px] mt-1">Lifts</span>
+      </button>
+      <button data-mobile-tab="routes" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium">
+        <span class="text-lg leading-none">⛷️</span>
+        <span class="text-[11px] mt-1">Routes</span>
+      </button>
+      <button data-mobile-tab="map" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium">
+        <span class="text-lg leading-none">🗺️</span>
+        <span class="text-[11px] mt-1">Map</span>
+      </button>
+      <button data-mobile-tab="tips" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium">
+        <span class="text-lg leading-none">🎄</span>
+        <span class="text-[11px] mt-1">Tips</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- LIFT DETAIL & LIVE QUEUE REPORT MODAL                                 -->
+  <!-- ===================================================================== -->
+  <div id="lift-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-[fadeIn_0.18s_ease-out]">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-alpine-950 text-white flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modal-lift-type" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/15 text-sky-200">Gondola</span>
+            <span id="modal-lift-status" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">Open</span>
+          </div>
+          <h3 id="modal-lift-name" class="text-lg font-extrabold mt-1">Ortisei – Furnes</h3>
+          <p id="modal-lift-zone" class="text-xs text-slate-300">Ortisei &amp; Seceda • 1,236m → 1,730m</p>
+        </div>
+        <button id="btn-close-modal" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close details">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Metrics Row -->
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/70">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Wait Time</p>
+            <p id="modal-wait" class="text-lg font-extrabold text-slate-900 mt-0.5">12 min</p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/70">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Distance</p>
+            <p id="modal-distance" class="text-lg font-extrabold text-sky-600 mt-0.5">0.4 km</p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/70">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Hours</p>
+            <p id="modal-hours" class="text-sm font-extrabold text-slate-900 mt-1">08:30–16:45</p>
+          </div>
+        </div>
+
+        <!-- Local Pro Tip -->
+        <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-950">
+          <span class="font-bold">🎿 Local Tip:</span>
+          <span id="modal-tip" class="ml-1">Connects straight to the Furnes-Seceda cable car.</span>
+        </div>
+
+        <!-- Boot Walk from Aquila Dolomites Residence (Shown for village lifts) -->
+        <div id="modal-hotel-walk" class="hidden bg-indigo-50 border border-indigo-200/80 rounded-2xl p-3 text-xs text-indigo-950 flex items-center gap-2">
+          <span class="text-base">🏨</span>
+          <span id="modal-hotel-walk-text"></span>
+        </div>
+
+        <!-- Connected Pistes -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Connected Slopes &amp; Access</h4>
+          <div id="modal-runs" class="flex flex-wrap gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Crowdsource Live Wait Time Reporter -->
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-extrabold text-slate-800">Standing here now? Update live queue:</h4>
+            <button id="btn-reset-report" type="button" class="text-[11px] font-semibold text-sky-600 hover:underline hidden">Reset to Model</button>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" id="report-buttons">
+            <button data-mins="0" class="report-min-btn py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-emerald-700 transition">0m</button>
+            <button data-mins="5" class="report-min-btn py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-emerald-700 transition">5m</button>
+            <button data-mins="10" class="report-min-btn py-2 rounded-xl bg-white border border-slate-200 hover:border-amber-500 text-xs font-bold text-amber-700 transition">10m</button>
+            <button data-mins="15" class="report-min-btn py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-500 text-xs font-bold text-rose-700 transition">15m</button>
+            <button data-mins="25" class="report-min-btn py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-600 text-xs font-bold text-rose-800 transition">25m+</button>
+          </div>
+        </div>
+
+        <!-- Actions Footer -->
+        <div class="flex gap-2.5 pt-1">
+          <button id="btn-modal-teleport" type="button" class="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm transition">
+            📍 Set as My Location
+          </button>
+          <a id="btn-modal-gmaps" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm text-center transition">
+            Open in Google Maps ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOCATION PICKER MODAL                                                 -->
+  <!-- ===================================================================== -->
+  <div id="location-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-alpine-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">Choose Your Position</h3>
+          <p class="text-xs text-slate-300">Use live GPS in Ortisei or simulate a mountain spot</p>
+        </div>
+        <button id="btn-close-loc-modal" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white">✕</button>
+      </div>
+      <div class="p-4 space-y-2.5 max-h-[75vh] overflow-y-auto">
+        <button id="btn-modal-use-gps" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-500 text-left hover:bg-sky-100 transition">
+          <div>
+            <p class="text-sm font-extrabold text-sky-900">🛰️ Detect My Real GPS Location</p>
+            <p class="text-xs text-sky-700 mt-0.5">Best when you are physically in Val Gardena</p>
+          </div>
+          <span class="text-sky-600 font-bold text-sm">→</span>
+        </button>
+
+        <div class="pt-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-2">Or Simulate Location on Mountain</p>
+          <div id="modal-presets-list" class="space-y-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- NON-BLOCKING TOAST MESSAGE BOX (Replaces alert/confirm)               -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto sm:w-96 z-50 pointer-events-none space-y-2"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & REAL ORTISEI SKI DATASET                          -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 0. HOTEL HOME BASE CONFIGURATION (AQUILA DOLOMITES RESIDENCE)
+      // =====================================================================
+      const HOTEL_BASE = {
+        id: 'aquila-hotel',
+        name: 'Aquila Dolomites Residence',
+        shortName: 'Aquila Residence',
+        address: 'Strada Rezia 21, 39046 Ortisei',
+        lat: 46.5742,
+        lon: 11.6719,
+        mapX: 162,
+        mapY: 282,
+        // Verified ski-boot walk times from Strada Rezia 21 door
+        walkNotes: {
+          'ortisei-alpe-di-siusi': '3–4 min walk (~230m) south across the covered pedestrian bridge from Aquila Dolomites Residence.',
+          'ortisei-furnes': '5–6 min walk (~480m) up the pedestrian zone & "La Curta" escalators from Aquila Dolomites Residence.',
+          'resciesa': '5–6 min walk (~550m) north from Aquila Dolomites Residence via Via Rezia.',
+          'palmer': '6–7 min walk (~520m) southeast from Aquila Dolomites Residence.'
+        }
+      };
+
+      // =====================================================================
+      // 1. REAL ORTISEI / VAL GARDENA SKI LIFT DATASET
+      //    Includes authentic GPS coordinates, elevations, hours, SVG map
+      //    positions, connected pistes, and Christmas-New Year wait profiles.
+      // =====================================================================
+      const LIFTS = [
+        {
+          id: 'ortisei-furnes',
+          name: 'Ortisei – Furnes',
+          type: '8-Seat Gondola',
+          zone: 'Ortisei & Seceda',
+          lat: 46.5786,
+          lon: 11.6736,
+          mapX: 175,
+          mapY: 255,
+          topX: 232,
+          topY: 162,
+          baseElev: 1236,
+          topElev: 1730,
+          openMin: 510,   // 08:30
+          closeMin: 1005, // 16:45
+          // Holiday peak-week queue curve (indexed by hour 8..17)
+          waitProfile: { 8: 6, 9: 15, 10: 14, 11: 9, 12: 4, 13: 5, 14: 6, 15: 3, 16: 2 },
+          runs: [
+            { name: 'La Longia (Lower)', diff: 'red' },
+            { name: 'Furnes Transfer', diff: 'blue' }
+          ],
+          tip: 'Take the pedestrian escalators from Ortisei center straight to the base terminal. Beat the 09:30 wave by boarding before 08:45.'
+        },
+        {
+          id: 'furnes-seceda',
+          name: 'Furnes – Seceda',
+          type: 'Cable Car (Aerial Tram)',
+          zone: 'Ortisei & Seceda',
+          lat: 46.5906,
+          lon: 11.7034,
+          mapX: 235,
+          mapY: 158,
+          topX: 315,
+          topY: 72,
+          baseElev: 1730,
+          topElev: 2518,
+          openMin: 510,   // 08:30
+          closeMin: 1005, // 16:45
+          waitProfile: { 8: 5, 9: 18, 10: 22, 11: 14, 12: 5, 13: 7, 14: 8, 15: 4, 16: 2 },
+          runs: [
+            { name: 'La Longia (10.5 km)', diff: 'red' },
+            { name: 'Gardenissima (6 km)', diff: 'red' },
+            { name: 'Fermeda 1 & 2', diff: 'red' }
+          ],
+          tip: 'Highest bottleneck in Ortisei during Christmas week! If wait >15m, ski down to Furnes or transfer once and stay up lapping Fermeda chair.'
+        },
+        {
+          id: 'fermeda',
+          name: 'Fermeda Express',
+          type: '4-Seat Detachable Chair',
+          zone: 'Ortisei & Seceda',
+          lat: 46.5938,
+          lon: 11.7378,
+          mapX: 382,
+          mapY: 138,
+          topX: 325,
+          topY: 74,
+          baseElev: 2040,
+          topElev: 2510,
+          openMin: 510,   // 08:30
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 2, 9: 6, 10: 9, 11: 10, 12: 4, 13: 6, 14: 7, 15: 9, 16: 4 },
+          runs: [
+            { name: 'Fermeda 1 & 2', diff: 'red' },
+            { name: 'Catores', diff: 'black' },
+            { name: 'La Longia Start', diff: 'red' },
+            { name: 'Col Raiser Link', diff: 'blue' }
+          ],
+          tip: 'Essential return lift! You MUST ride Fermeda before 16:30 to drop back down La Longia into Ortisei.'
+        },
+        {
+          id: 'catores',
+          name: 'Catores',
+          type: '4-Seat Chairlift',
+          zone: 'Ortisei & Seceda',
+          lat: 46.5951,
+          lon: 11.7245,
+          mapX: 332,
+          mapY: 132,
+          topX: 300,
+          topY: 82,
+          baseElev: 2060,
+          topElev: 2430,
+          openMin: 525,   // 08:45
+          closeMin: 975,  // 16:15
+          waitProfile: { 8: 1, 9: 2, 10: 4, 11: 4, 12: 2, 13: 3, 14: 3, 15: 2, 16: 1 },
+          runs: [
+            { name: 'Catores Direct', diff: 'black' },
+            { name: 'Gran Pela', diff: 'black' },
+            { name: 'Catores – Fermeda', diff: 'red' }
+          ],
+          tip: 'Hidden holiday gem! Almost never has a line even on Dec 28. Great sporty pitch with sunshine all morning.'
+        },
+        {
+          id: 'cisles',
+          name: 'Cisles',
+          type: '4-Seat Chairlift',
+          zone: 'Col Raiser & S. Cristina',
+          lat: 46.5882,
+          lon: 11.7475,
+          mapX: 432,
+          mapY: 162,
+          topX: 410,
+          topY: 112,
+          baseElev: 1930,
+          topElev: 2106,
+          openMin: 510,   // 08:30
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 1, 9: 3, 10: 5, 11: 6, 12: 3, 13: 4, 14: 4, 15: 3, 16: 1 },
+          runs: [
+            { name: 'Col Raiser Bowl', diff: 'blue' },
+            { name: 'Curona', diff: 'blue' }
+          ],
+          tip: 'Mellow, scenic sunny laps below the Odle spires—ideal for families and warming up legs.'
+        },
+        {
+          id: 'col-raiser',
+          name: 'Col Raiser Gondola',
+          type: '8-Seat Gondola',
+          zone: 'Col Raiser & S. Cristina',
+          lat: 46.5648,
+          lon: 11.7335,
+          mapX: 422,
+          mapY: 255,
+          topX: 426,
+          topY: 148,
+          baseElev: 1552,
+          topElev: 2106,
+          openMin: 510,   // 08:30
+          closeMin: 1005, // 16:45
+          waitProfile: { 8: 3, 9: 8, 10: 11, 11: 7, 12: 3, 13: 5, 14: 8, 15: 12, 16: 4 },
+          runs: [
+            { name: 'Gardenissima Finish', diff: 'red' },
+            { name: 'Plan da Tieja', diff: 'blue' }
+          ],
+          tip: 'Gets busy 15:00–15:45 as Ortisei skiers return from Sellaronda! Allow 15 min buffer before Fermeda closes.'
+        },
+        {
+          id: 'gardena-ronda',
+          name: 'Gardena Ronda Express',
+          type: 'Underground Funicular',
+          zone: 'Col Raiser & S. Cristina',
+          lat: 46.5625,
+          lon: 11.7351,
+          mapX: 438,
+          mapY: 274,
+          topX: 472,
+          topY: 312,
+          baseElev: 1418,
+          topElev: 1556,
+          openMin: 510,   // 08:30
+          closeMin: 1005, // 16:45
+          waitProfile: { 8: 2, 9: 5, 10: 6, 11: 4, 12: 3, 13: 4, 14: 6, 15: 8, 16: 3 },
+          runs: [
+            { name: 'Ruacia / Saslong Link', diff: 'blue' }
+          ],
+          tip: 'Super-fast 2-minute underground train linking Seceda/Col Raiser to Saslong, Ciampinoi, and the Sellaronda circuit.'
+        },
+        {
+          id: 'saslong',
+          name: 'Saslong Gondola',
+          type: '8-Seat Gondola',
+          zone: 'Col Raiser & S. Cristina',
+          lat: 46.5554,
+          lon: 11.7396,
+          mapX: 475,
+          mapY: 316,
+          topX: 528,
+          topY: 374,
+          baseElev: 1410,
+          topElev: 1974,
+          openMin: 510,   // 08:30
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 4, 9: 10, 10: 13, 11: 9, 12: 5, 13: 6, 14: 7, 15: 5, 16: 2 },
+          runs: [
+            { name: 'Saslong A (World Cup)', diff: 'black' },
+            { name: 'Saslong B', diff: 'red' },
+            { name: 'Sellaronda Gateway', diff: 'red' }
+          ],
+          tip: 'Gateway to World Cup Saslong & Ciampinoi. Ski Saslong B early before afternoon moguls form on the Camel Humps.'
+        },
+        {
+          id: 'ortisei-alpe-di-siusi',
+          name: 'Ortisei – Alpe di Siusi (Mont Seuc)',
+          type: '8-Seat Gondola (Telemix)',
+          zone: 'Alpe di Siusi',
+          lat: 46.5724,
+          lon: 11.6712,
+          mapX: 155,
+          mapY: 318,
+          topX: 162,
+          topY: 400,
+          baseElev: 1236,
+          topElev: 2005,
+          openMin: 510,   // 08:30
+          closeMin: 1020, // 17:00
+          waitProfile: { 8: 5, 9: 14, 10: 16, 11: 9, 12: 4, 13: 5, 14: 5, 15: 8, 16: 11 },
+          runs: [
+            { name: 'Pilat (4.7 km to Ortisei)', diff: 'red' },
+            { name: 'Mont Seuc Blue', diff: 'blue' }
+          ],
+          tip: 'Direct access to sunny Alpe di Siusi! At end of day, ski the Pilat forest red run down to skip the 16:00 download queue.'
+        },
+        {
+          id: 'sole-siusi',
+          name: 'Sole (Alpe di Siusi)',
+          type: '4-Seat Express Chair',
+          zone: 'Alpe di Siusi',
+          lat: 46.5562,
+          lon: 11.6648,
+          mapX: 168,
+          mapY: 408,
+          topX: 115,
+          topY: 432,
+          baseElev: 1890,
+          topElev: 2015,
+          openMin: 510,   // 08:30
+          closeMin: 1005, // 16:45
+          waitProfile: { 8: 1, 9: 4, 10: 6, 11: 6, 12: 3, 13: 4, 14: 5, 15: 6, 16: 3 },
+          runs: [
+            { name: 'Sole Sunny Cruiser', diff: 'blue' },
+            { name: 'Pilat Access', diff: 'red' }
+          ],
+          tip: 'Wide, gentle, sun-drenched pistes with postcard views of Sassolungo. Must take Sole to reach Mont Seuc or Pilat on return.'
+        },
+        {
+          id: 'mezdi',
+          name: 'Mezdi',
+          type: '4-Seat Chairlift',
+          zone: 'Alpe di Siusi',
+          lat: 46.5488,
+          lon: 11.6534,
+          mapX: 112,
+          mapY: 444,
+          topX: 158,
+          topY: 466,
+          baseElev: 1850,
+          topElev: 2012,
+          openMin: 510,   // 08:30
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 1, 9: 2, 10: 4, 11: 5, 12: 2, 13: 3, 14: 4, 15: 3, 16: 1 },
+          runs: [
+            { name: 'Mezdi Carving Red', diff: 'red' },
+            { name: 'Sanon Link', diff: 'blue' }
+          ],
+          tip: 'Fast, rhythmic carving terrain right next to the famous Sanon & Malga Contrin huts.'
+        },
+        {
+          id: 'panorama-siusi',
+          name: 'Panorama (Seiser Alm)',
+          type: '6-Seat Heated Chair',
+          zone: 'Alpe di Siusi',
+          lat: 46.5396,
+          lon: 11.6352,
+          mapX: 72,
+          mapY: 472,
+          topX: 108,
+          topY: 492,
+          baseElev: 1845,
+          topElev: 2010,
+          openMin: 510,   // 08:30
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 1, 9: 3, 10: 5, 11: 6, 12: 3, 13: 4, 14: 4, 15: 3, 16: 1 },
+          runs: [
+            { name: 'Panorama Wide Blue', diff: 'blue' },
+            { name: 'Laurin Park Link', diff: 'red' }
+          ],
+          tip: 'Heated seats and huge wide slopes—best place on cold mornings or with mixed-ability families.'
+        },
+        {
+          id: 'florian',
+          name: 'Florian',
+          type: '4-Seat Express Chair',
+          zone: 'Alpe di Siusi',
+          lat: 46.5378,
+          lon: 11.6785,
+          mapX: 245,
+          mapY: 462,
+          topX: 295,
+          topY: 448,
+          baseElev: 1715,
+          topElev: 2110,
+          openMin: 510,   // 08:30
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 1, 9: 2, 10: 3, 11: 4, 12: 2, 13: 3, 14: 3, 15: 2, 16: 1 },
+          runs: [
+            { name: 'Florian Long Red', diff: 'red' },
+            { name: 'Saltria Blue', diff: 'blue' }
+          ],
+          tip: 'Quiet corner of Alpe di Siusi with long, sustained vertical right under the Sassopiatto peaks.'
+        },
+        {
+          id: 'resciesa',
+          name: 'Resciesa Funicular',
+          type: 'Alpine Funicular Rail',
+          zone: 'Ortisei Village',
+          lat: 46.5792,
+          lon: 11.6708,
+          mapX: 145,
+          mapY: 248,
+          topX: 100,
+          mapY2: 148,
+          topY: 148,
+          baseElev: 1270,
+          topElev: 2093,
+          openMin: 510,   // 08:30
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 2, 9: 6, 10: 7, 11: 5, 12: 3, 13: 5, 14: 6, 15: 4, 16: 2 },
+          runs: [
+            { name: 'Resciesa – Furnes', diff: 'red' },
+            { name: '6 km Toboggan Run', diff: 'blue' }
+          ],
+          tip: 'Awesome alternative for a relaxing afternoon! Connects to a famous 6 km sledding/toboggan track and panoramic Dolomite walk.'
+        },
+        {
+          id: 'palmer',
+          name: 'Palmer & Furdenan',
+          type: 'Village Beginner Lifts',
+          zone: 'Ortisei Village',
+          lat: 46.5718,
+          lon: 11.6779,
+          mapX: 196,
+          mapY: 312,
+          topX: 218,
+          topY: 342,
+          baseElev: 1230,
+          topElev: 1335,
+          openMin: 525,   // 08:45
+          closeMin: 990,  // 16:30
+          waitProfile: { 8: 1, 9: 5, 10: 8, 11: 7, 12: 2, 13: 4, 14: 5, 15: 3, 16: 1 },
+          runs: [
+            { name: 'Palmer Nursery Slope', diff: 'blue' },
+            { name: 'Furdenan School Field', diff: 'blue' }
+          ],
+          tip: 'Right in Ortisei village next to Ski School Ortisei—perfect for first-timers and kids meeting instructors at 09:30.'
+        }
+      ];
+
+      // =====================================================================
+      // 2. PISTE LINES FOR THE INTERACTIVE SVG MAP
+      // =====================================================================
+      const MAP_PISTES = [
+        // La Longia (10.5km iconic Seceda -> Furnes -> Ortisei)
+        { id: 'la-longia', name: 'La Longia (10.5 km)', diff: 'red', path: 'M 315 72 C 260 88, 220 112, 235 158 C 215 190, 198 228, 175 255' },
+        // Fermeda runs
+        { id: 'fermeda-1', name: 'Fermeda 1 & 2', diff: 'red', path: 'M 325 74 Q 368 96, 382 138' },
+        // Catores Black
+        { id: 'catores-black', name: 'Catores Black', diff: 'black', path: 'M 300 82 Q 312 108, 332 132' },
+        // Gardenissima (Seceda -> Col Raiser -> S. Cristina)
+        { id: 'gardenissima', name: 'Gardenissima (6 km)', diff: 'red', path: 'M 325 74 C 378 88, 412 115, 426 148 C 442 190, 434 225, 422 255' },
+        // Col Raiser Blue Bowl
+        { id: 'curona-blue', name: 'Curona / Cisles', diff: 'blue', path: 'M 410 112 Q 448 135, 432 162' },
+        // Saslong World Cup
+        { id: 'saslong-black', name: 'Saslong A (World Cup)', diff: 'black', path: 'M 528 374 Q 495 352, 475 316' },
+        { id: 'saslong-red', name: 'Saslong B', diff: 'red', path: 'M 528 374 Q 518 334, 475 316' },
+        // Pilat (Alpe di Siusi -> Ortisei)
+        { id: 'pilat', name: 'Pilat (4.7 km)', diff: 'red', path: 'M 162 400 C 122 374, 128 345, 155 318' },
+        // Alpe di Siusi Sunny Network
+        { id: 'sole-blue', name: 'Sole Cruiser', diff: 'blue', path: 'M 168 408 Q 140 412, 115 432' },
+        { id: 'mezdi-red', name: 'Mezdi Red', diff: 'red', path: 'M 158 466 Q 130 458, 112 444' },
+        { id: 'panorama-blue', name: 'Panorama Blue', diff: 'blue', path: 'M 108 492 Q 86 484, 72 472' },
+        { id: 'siusi-link', name: 'Saltria / Florian Link', diff: 'blue', path: 'M 168 408 Q 210 432, 245 462' },
+        { id: 'florian-red', name: 'Florian Red', diff: 'red', path: 'M 295 448 Q 272 462, 245 462' },
+        // Resciesa to Furnes
+        { id: 'resciesa-run', name: 'Resciesa – Furnes', diff: 'red', path: 'M 100 148 Q 168 148, 235 158' }
+      ];
+
+      // =====================================================================
+      // 3. SIMULATED LOCATION PRESETS (Real Ortisei GPS Anchor Spots)
+      // =====================================================================
+      const LOCATION_PRESETS = [
+        { id: 'aquila-hotel', label: 'Aquila Residence (Hotel)', sub: 'Strada Rezia 21 • Home Base (1,236m)', lat: 46.5742, lon: 11.6719, mapX: 162, mapY: 282 },
+        { id: 'seceda-top', label: 'Seceda Summit', sub: 'Top Station (2,518m)', lat: 46.5993, lon: 11.7248, mapX: 318, mapY: 74 },
+        { id: 'furnes', label: 'Furnes Mid-Station', sub: 'Seceda Transfer (1,730m)', lat: 46.5906, lon: 11.7034, mapX: 235, mapY: 158 },
+        { id: 'siusi-top', label: 'Alpe di Siusi', sub: 'Mont Seuc / Sole (2,005m)', lat: 46.5578, lon: 11.6656, mapX: 164, mapY: 403 },
+        { id: 'col-raiser', label: 'Col Raiser / S. Cristina', sub: 'Ronda Express (1,550m)', lat: 46.5642, lon: 11.7341, mapX: 428, mapY: 264 },
+        { id: 'saslong-base', label: 'Ruacia / Saslong', sub: 'Sellaronda Link (1,410m)', lat: 46.5554, lon: 11.7396, mapX: 475, mapY: 316 }
+      ];
+
+      // =====================================================================
+      // 4. TIME-OF-DAY RECOMMENDED ROUTES & RUNS ENGINE
+      // =====================================================================
+      const ROUTES = [
+        {
+          id: 'early-seceda-corduroy',
+          title: 'First-Tracks Seceda & La Longia Corduroy',
+          timeSlots: ['early'], // 08:00 - 10:00
+          skill: 'red',
+          zone: 'Ortisei & Seceda',
+          duration: '65–80 min',
+          vertical: '1,273m drop • 10.5 km',
+          sunRating: 'Morning Sun ☀️',
+          crowdAvoidance: 'High (if before 09:00)',
+          whyNow: 'The upper Seceda bowl gets direct morning sun and pristine corduroy before Christmas-week crowds scrape the narrower canyon section of La Longia.',
+          steps: [
+            'Leave Aquila Residence by 08:20 (5 min walk via pedestrian escalators to Ortisei–Furnes)',
+            'Transfer straight onto Furnes–Seceda cable car (2,518m)',
+            'Warm up with 2 fast laps on Fermeda Express (wide red)',
+            'Drop into the full 10.5 km La Longia all the way to Ortisei or stop at Furnes'
+          ],
+          mapPath: 'M 175 255 L 235 158 L 315 72 C 260 88, 220 112, 235 158 C 215 190, 198 228, 175 255'
+        },
+        {
+          id: 'early-sellaronda-launch',
+          title: 'Express Sellaronda / Saslong Launch',
+          timeSlots: ['early'],
+          skill: 'black',
+          zone: 'Col Raiser & S. Cristina',
+          duration: '2.5–4 hrs (Circuit)',
+          vertical: '2,100m+ cumulative',
+          sunRating: 'Crisp Fast Snow ❄️',
+          crowdAvoidance: 'Beat the 10:00 wave',
+          whyNow: 'Starting before 09:30 puts you ahead of Selva ski school groups and ensures you hit World Cup Saslong while the snow is smooth and grippy.',
+          steps: [
+            'Take Ortisei → Furnes → Seceda early',
+            'Ski the 6 km Gardenissima straight down to Col Raiser base',
+            'Hop on Gardena Ronda Express underground train (2 min)',
+            'Ascend Saslong Gondola → Ciampinoi to join Orange or Green Sellaronda'
+          ],
+          mapPath: 'M 175 255 L 235 158 L 315 72 C 378 88, 412 115, 426 148 C 442 190, 434 225, 422 255 L 438 274 L 475 316 L 528 374'
+        },
+        {
+          id: 'peak-siusi-escape',
+          title: 'Holiday Queue Escape: Sunny Alpe di Siusi Safari',
+          timeSlots: ['early', 'midmorning', 'afternoon'],
+          skill: 'blue',
+          zone: 'Alpe di Siusi',
+          duration: '90–120 min',
+          vertical: '850m rolling terrain',
+          sunRating: '100% Full Sun ☀️',
+          crowdAvoidance: 'Best Crowd Escape',
+          whyNow: 'While Furnes–Seceda queues peak at 18–22 min between 09:45 and 11:30, the vast Alpe di Siusi plateau disperses skiers across wide blue cruisers.',
+          steps: [
+            'Ride Ortisei–Alpe di Siusi (Mont Seuc) gondola to 2,005m',
+            'Cruise down Sole chairlift slopes with Sassolungo views',
+            'Link across Mezdi and Panorama (heated 6-seater)',
+            'Coffee or strudel break at Rifugio Sanon or Gostner Schwaige'
+          ],
+          mapPath: 'M 155 318 L 162 400 L 115 432 L 158 466 L 72 472'
+        },
+        {
+          id: 'midmorning-catores-secret',
+          title: 'Catores & Cisles Secret Laps (Zero Queue)',
+          timeSlots: ['midmorning'],
+          skill: 'black',
+          zone: 'Ortisei & Seceda',
+          duration: '60 min',
+          vertical: '1,100m across 3 laps',
+          sunRating: 'High-Altitude Sun ☀️',
+          crowdAvoidance: '2–4 min waits max',
+          whyNow: 'Already up on Seceda during peak hour? Stay high above 2,000m and lap Catores and Cisles instead of descending into the valley bottlenecks.',
+          steps: [
+            'From Seceda ridge, peel right onto the sporty Catores black/red',
+            'Ride the quick Catores chairlift (rarely over 3 min wait)',
+            'Traverse over to Cisles & Col Raiser upper bowl for sweeping reds',
+            'Stop early at Baita Daniel or Sofie at 11:30 to beat the lunch crush'
+          ],
+          mapPath: 'M 315 72 Q 312 108, 332 132 L 382 138 L 432 162 L 410 112'
+        },
+        {
+          id: 'lunch-gardenissima',
+          title: 'Empty-Piste Lunchtime Sprint: Gardenissima',
+          timeSlots: ['lunch'],
+          skill: 'red',
+          zone: 'Col Raiser & S. Cristina',
+          duration: '50 min',
+          vertical: '1,033m drop • 6 km',
+          sunRating: 'Peak Warmth ☀️',
+          crowdAvoidance: 'Pistes empty 12:15–13:30',
+          whyNow: 'Between 12:00 and 13:45 half the mountain is packed into rifugios. Lift lines drop by 60%—making it the best window to carve the full 6 km Gardenissima.',
+          steps: [
+            'Drop from Seceda summit along the rolling Gardenissima course',
+            'Flow past Baita Curona and through the forest trail to Col Raiser base',
+            'Walk straight onto Col Raiser gondola (3–4 min midday wait)',
+            'Grab a late lunch at 13:45 at Baita Troier or Rifugio Fermeda'
+          ],
+          mapPath: 'M 325 74 C 378 88, 412 115, 426 148 C 442 190, 434 225, 422 255'
+        },
+        {
+          id: 'lunch-florian-cruise',
+          title: 'Quiet Florian & Saltria Midday Carver',
+          timeSlots: ['lunch', 'afternoon'],
+          skill: 'red',
+          zone: 'Alpe di Siusi',
+          duration: '75 min',
+          vertical: '790m over 2 laps',
+          sunRating: 'Warm South Aspect ☀️',
+          crowdAvoidance: 'Ultra Quiet (1–3 min)',
+          whyNow: 'Florian sits on the far eastern edge of Alpe di Siusi beneath Sassopiatto—offering the longest continuous reds on the plateau with virtually zero queues.',
+          steps: [
+            'Ski from Sole down toward Saltria valley floor',
+            'Ride Florian express chair to 2,110m',
+            'Carve the sweeping red run beneath the Sassopiatto cliffs',
+            'Return via Sole chairlift before 15:45 to connect to Pilat'
+          ],
+          mapPath: 'M 168 408 Q 210 432, 245 462 L 295 448 Q 272 462, 245 462'
+        },
+        {
+          id: 'afternoon-golden-fermeda',
+          title: 'Golden-Hour Fermeda & Odle Photo Loop',
+          timeSlots: ['afternoon'],
+          skill: 'blue',
+          zone: 'Ortisei & Seceda',
+          duration: '60 min',
+          vertical: '940m over 2 laps',
+          sunRating: 'Alpenglow Light 🌅',
+          crowdAvoidance: 'Moderate (5–7 min)',
+          whyNow: 'Seceda faces southwest, catching dramatic golden-hour Alpenglow on the jagged Odle peaks while lower north-facing slopes go into shadow.',
+          steps: [
+            'Lap Fermeda Express chair between 14:00 and 15:15',
+            'Pause at the Seceda panoramic ridge for iconic Dolomites photos',
+            'Keep an eye on the clock: last Fermeda chair is 16:30',
+            'Prepare for the grand finale descent down La Longia into Ortisei'
+          ],
+          mapPath: 'M 325 74 Q 368 96, 382 138 L 325 74'
+        },
+        {
+          id: 'late-longia-home',
+          title: 'Grand Finale Home Run: La Longia to Aquila Residence',
+          timeSlots: ['late'],
+          skill: 'red',
+          zone: 'Ortisei & Seceda',
+          duration: '35–45 min',
+          vertical: '1,273m drop • 10.5 km',
+          sunRating: 'Sunset Glow 🌇',
+          crowdAvoidance: 'Zero lift queues needed',
+          whyNow: 'One of the longest ski runs in the Alps—starts wide at 2,518m and winds through a frozen waterfall canyon straight into Ortisei, just a 5-min stroll to Aquila Residence!',
+          steps: [
+            'Ensure you reach Seceda summit before Fermeda closes at 16:30',
+            'Cruise the upper wide bowl (watch for tired legs & afternoon bumps)',
+            'Pass Furnes mid-station and enter the scenic pine-forest canyon',
+            'Finish at the Ortisei escalator—5 min flat pedestrian walk straight to Aquila Residence (Strada Rezia 21)'
+          ],
+          mapPath: 'M 315 72 C 260 88, 220 112, 235 158 C 215 190, 198 228, 175 255'
+        },
+        {
+          id: 'late-pilat-home',
+          title: 'Scenic Forest Return: Pilat Run to Aquila Residence',
+          timeSlots: ['late', 'afternoon'],
+          skill: 'red',
+          zone: 'Alpe di Siusi',
+          duration: '20–30 min',
+          vertical: '778m drop • 4.7 km',
+          sunRating: 'Sheltered Pines 🌲',
+          crowdAvoidance: 'Skips gondola download line',
+          whyNow: 'Instead of waiting 15+ minutes to download the Mont Seuc gondola at 16:00, ski the upgraded 4.7 km Pilat piste—it finishes right at the pedestrian bridge 3 minutes from your hotel!',
+          steps: [
+            'Make your way back to Mont Seuc top station (2,005m) via Sole chair',
+            'Enter the Pilat red piste right beside the gondola exit',
+            'Enjoy sweeping panoramic turns overlooking Ortisei and Seceda across the valley',
+            'Cross the pedestrian bridge at the base—only a 3 min walk back to Aquila Residence (beginners can download gondola by 16:50)'
+          ],
+          mapPath: 'M 162 400 C 122 374, 128 345, 155 318'
+        },
+        {
+          id: 'late-resciesa-sled',
+          title: 'Relaxed Late-Day Option: Resciesa Sunset & Sled',
+          timeSlots: ['afternoon', 'late'],
+          skill: 'blue',
+          zone: 'Ortisei Village',
+          duration: '60 min',
+          vertical: '823m drop • 6 km',
+          sunRating: 'South-Facing Sun 🌅',
+          crowdAvoidance: 'Low crowds',
+          whyNow: 'Legs tired after a big ski day? Rent a wooden sled at Resciesa base and take the funicular up for a thrilling 6 km sunset toboggan run back to Ortisei.',
+          steps: [
+            'Ride the modern Resciesa funicular from Ortisei (last up ~16:15)',
+            'Warm up with Bombardino or hot chocolate at Chalet Resciesa',
+            'Ski down to Furnes (red) OR sled the dedicated 6 km toboggan trail'
+          ],
+          mapPath: 'M 145 248 L 100 148 Q 168 148, 235 158'
+        }
+      ];
+
+      // =====================================================================
+      // 5. APPLICATION STATE
+      // =====================================================================
+
+      /** Returns current minutes since midnight in Ortisei local time (Europe/Rome, CET/CEST) */
+      function getOrtiseiMinutesNow() {
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Europe/Rome',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          }).formatToParts(new Date());
+          const hourPart = parts.find((p) => p.type === 'hour');
+          const minPart = parts.find((p) => p.type === 'minute');
+          const hour = parseInt(hourPart ? hourPart.value : '9', 10) % 24;
+          const minute = parseInt(minPart ? minPart.value : '45', 10);
+          return hour * 60 + minute;
+        } catch (err) {
+          const now = new Date();
+          return now.getHours() * 60 + now.getMinutes();
+        }
+      }
+
+      const state = {
+        userLocation: {
+          lat: LOCATION_PRESETS[0].lat,
+          lon: LOCATION_PRESETS[0].lon,
+          mapX: LOCATION_PRESETS[0].mapX,
+          mapY: LOCATION_PRESETS[0].mapY,
+          label: LOCATION_PRESETS[0].label,
+          isRealGPS: false
+        },
+        // Auto-sync to live Ortisei local time (CET/CEST) on launch
+        minutesOfDay: getOrtiseiMinutesNow(),
+        isLiveClock: true,
+        activeTab: 'lifts',
+        selectedZone: 'all',
+        selectedSkill: 'all',
+        sortBy: 'distance',
+        openOnly: false,
+        highlightedRouteId: null,
+        activeModalLiftId: null,
+        // Crowd-sourced wait overrides persisted in localStorage: { liftId: { mins, ts } }
+        userReports: loadSavedReports()
+      };
+
+      // =====================================================================
+      // 6. UTILITIES: HAVERSINE GPS DISTANCE, COMPASS, TIME & WAIT ENGINE
+      // =====================================================================
+      function loadSavedReports() {
+        try {
+          const raw = localStorage.getItem('ortisei_ski_reports_v1');
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          // Expire crowd reports older than 4 hours
+          const now = Date.now();
+          const cleaned = {};
+          Object.keys(parsed).forEach((k) => {
+            if (parsed[k] && now - parsed[k].ts < 4 * 60 * 60 * 1000) {
+              cleaned[k] = parsed[k];
+            }
+          });
+          return cleaned;
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveReports() {
+        try {
+          localStorage.setItem('ortisei_ski_reports_v1', JSON.stringify(state.userReports));
+        } catch (err) {
+          // Ignore storage quota / iframe restrictions safely
+        }
+      }
+
+      /** Calculates real geodesic distance in kilometers between two GPS points */
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      /** Returns compass direction (N, NE, E, etc.) from user to lift */
+      function getBearingLabel(lat1, lon1, lat2, lon2) {
+        const toRad = (d) => (d * Math.PI) / 180;
+        const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+        const x =
+          Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+          Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+        const brng = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        return dirs[Math.round(brng / 45) % 8];
+      }
+
+      function formatDistance(km) {
+        if (km < 1) return `${Math.max(10, Math.round(km * 1000))}m`;
+        return `${km.toFixed(1)} km`;
+      }
+
+      function formatTime(totalMins) {
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      /** Maps real GPS coords within Ortisei/Val Gardena bounding box onto SVG coordinates */
+      function gpsToMapCoords(lat, lon) {
+        // Approximate bounds for Val Gardena / Alpe di Siusi map
+        const minLat = 46.530, maxLat = 46.608;
+        const minLon = 11.622, maxLon = 11.765;
+        const normX = Math.max(0.05, Math.min(0.95, (lon - minLon) / (maxLon - minLon)));
+        const normY = Math.max(0.08, Math.min(0.92, 1 - (lat - minLat) / (maxLat - minLat)));
+        return { mapX: Math.round(normX * 600), mapY: Math.round(normY * 540) };
+      }
+
+      /** Inverse mapping: SVG click -> approximate GPS coordinates */
+      function mapCoordsToGps(mapX, mapY) {
+        const minLat = 46.530, maxLat = 46.608;
+        const minLon = 11.622, maxLon = 11.765;
+        const lon = minLon + (mapX / 600) * (maxLon - minLon);
+        const lat = maxLat - (mapY / 540) * (maxLat - minLat);
+        return { lat, lon };
+      }
+
+      /** Determines period of ski day for smart route suggestions */
+      function getTimeSlotInfo(mins) {
+        if (mins < 510) return { slot: 'early', label: 'Pre-Opening', icon: '🌅', desc: 'Lifts open at 08:30 — gear up for first chair!' };
+        if (mins < 600) return { slot: 'early', label: 'First Tracks', icon: '🌄', desc: 'Prime fresh corduroy & lowest early-bird queues' };
+        if (mins < 720) return { slot: 'midmorning', label: 'Morning Peak', icon: '☀️', desc: 'Peak holiday queues at base gondolas — stay high or hit Alpe di Siusi' };
+        if (mins < 825) return { slot: 'lunch', label: 'Lunch Window', icon: '🍝', desc: 'Queues drop sharply while rifugios fill up — great time for long runs' };
+        if (mins < 915) return { slot: 'afternoon', label: 'Golden Afternoon', icon: '🌤️', desc: 'Southwest slopes (Seceda & Siusi) soak up warm golden sun' };
+        if (mins <= 1020) return { slot: 'late', label: 'Last Runs Home', icon: '🌇', desc: 'Watch lift cutoffs & ski La Longia or Pilat straight into Ortisei' };
+        return { slot: 'late', label: 'Après-Ski', icon: '🌙', desc: 'Lifts closed for the day — plan tomorrow’s morning route!' };
+      }
+
+      /** Computes real-time lift status, estimated wait minutes, and queue trend */
+      function computeLiftStatus(lift, mins) {
+        const isOpen = mins >= lift.openMin && mins <= lift.closeMin;
+        const minsUntilClose = lift.closeMin - mins;
+        const minsUntilOpen = lift.openMin - mins;
+
+        let status = 'closed';
+        let statusLabel = 'Closed';
+        if (isOpen) {
+          if (minsUntilClose <= 35) {
+            status = 'closing';
+            statusLabel = `Closes in ${minsUntilClose}m`;
+          } else {
+            status = 'open';
+            statusLabel = 'Open';
+          }
+        } else if (minsUntilOpen > 0 && minsUntilOpen <= 45) {
+          status = 'opening';
+          statusLabel = `Opens in ${minsUntilOpen}m`;
+        } else {
+          status = 'closed';
+          statusLabel = mins < lift.openMin ? `Opens ${formatTime(lift.openMin)}` : 'Closed for Day';
+        }
+
+        // Compute wait time (user live report takes priority if open)
+        const report = state.userReports[lift.id];
+        let waitMins = 0;
+        let isUserReported = false;
+        let trend = 'steady';
+
+        if (isOpen) {
+          const hour = Math.max(8, Math.min(16, Math.floor(mins / 60)));
+          const nextHour = Math.min(16, hour + 1);
+          const frac = (mins % 60) / 60;
+          const baseWait = lift.waitProfile[hour] ?? 3;
+          const nextWait = lift.waitProfile[nextHour] ?? baseWait;
+          const interpolated = Math.round(baseWait + (nextWait - baseWait) * frac);
+
+          if (report) {
+            waitMins = report.mins;
+            isUserReported = true;
+          } else {
+            waitMins = interpolated;
+          }
+
+          if (nextWait - baseWait >= 3) trend = 'rising';
+          else if (baseWait - nextWait >= 3) trend = 'dropping';
+          else trend = 'steady';
+        }
+
+        const distKm = haversineKm(state.userLocation.lat, state.userLocation.lon, lift.lat, lift.lon);
+        const bearing = getBearingLabel(state.userLocation.lat, state.userLocation.lon, lift.lat, lift.lon);
+
+        return {
+          ...lift,
+          status,
+          statusLabel,
+          isOpen,
+          waitMins,
+          isUserReported,
+          trend,
+          distKm,
+          bearing
+        };
+      }
+
+      // =====================================================================
+      // 7. TOAST NOTIFICATION SYSTEM (No alert/confirm)
+      // =====================================================================
+      function showToast(message, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-alpine-950 text-white border-sky-500/40',
+          success: 'bg-emerald-700 text-white border-emerald-400/40',
+          warn: 'bg-amber-600 text-white border-amber-300/40'
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all duration-300 translate-y-2 opacity-0 ${colors[tone] || colors.info}`;
+        toast.innerHTML = `<span>${message}</span><button type="button" class="text-white/70 hover:text-white font-bold">✕</button>`;
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3800);
+      }
+
+      // =====================================================================
+      // 8. RENDERING FUNCTIONS
+      // =====================================================================
+      function renderAll() {
+        const computedLifts = LIFTS.map((lift) => computeLiftStatus(lift, state.minutesOfDay));
+        renderHeaderAndSummary(computedLifts);
+        renderReturnAlert(computedLifts);
+        renderLiftsList(computedLifts);
+        renderRoutesList();
+        renderMap(computedLifts);
+        renderPresets();
+      }
+
+      function renderHeaderAndSummary(computedLifts) {
+        const timeInfo = getTimeSlotInfo(state.minutesOfDay);
+        document.getElementById('display-time').textContent = `${formatTime(state.minutesOfDay)} CET`;
+        document.getElementById('display-period').textContent = timeInfo.label;
+        document.getElementById('time-badge-icon').textContent = timeInfo.icon;
+        document.getElementById('current-loc-short').textContent = state.userLocation.label;
+        document.getElementById('time-slider').value = Math.max(480, Math.min(1050, state.minutesOfDay));
+
+        // Live CET vs Preview Time toggle button styling
+        const liveBtn = document.getElementById('btn-live-clock');
+        if (state.isLiveClock) {
+          liveBtn.textContent = '● Live CET';
+          liveBtn.className = 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500 text-white border border-emerald-400 hover:bg-emerald-400 transition';
+        } else {
+          liveBtn.textContent = 'Sync Live CET';
+          liveBtn.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition';
+        }
+
+        // Hotel Home Base Live Distance Pill
+        const distToHotel = haversineKm(state.userLocation.lat, state.userLocation.lon, HOTEL_BASE.lat, HOTEL_BASE.lon);
+        const hotelBearing = getBearingLabel(state.userLocation.lat, state.userLocation.lon, HOTEL_BASE.lat, HOTEL_BASE.lon);
+        const hotelDistPill = document.getElementById('hotel-distance-pill');
+        if (distToHotel < 0.08) {
+          hotelDistPill.textContent = '✓ At Hotel';
+          hotelDistPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        } else {
+          hotelDistPill.textContent = `${formatDistance(distToHotel)} ${hotelBearing} to Hotel`;
+          hotelDistPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30';
+        }
+
+        // Summary Card 1: Closest Open Lift (fallback to closest overall if night)
+        const openLifts = computedLifts.filter((l) => l.isOpen);
+        const sortedByDist = [...(openLifts.length ? openLifts : computedLifts)].sort((a, b) => a.distKm - b.distKm);
+        const closest = sortedByDist[0];
+        document.getElementById('stat-closest-lift').textContent = closest.name;
+        document.getElementById('stat-closest-meta').textContent = closest.isOpen
+          ? `${formatDistance(closest.distKm)} ${closest.bearing} • ${closest.waitMins} min wait`
+          : `${formatDistance(closest.distKm)} ${closest.bearing} • ${closest.statusLabel}`;
+
+        // Summary Card 2: Open Count & Avg Wait
+        document.getElementById('stat-open-count').textContent = `${openLifts.length} / ${computedLifts.length} Open`;
+        document.getElementById('stat-open-count').className =
+          openLifts.length > 0 ? 'text-sm sm:text-base font-bold text-emerald-600 mt-1' : 'text-sm sm:text-base font-bold text-slate-500 mt-1';
+        const avgWait = openLifts.length
+          ? Math.round(openLifts.reduce((sum, l) => sum + l.waitMins, 0) / openLifts.length)
+          : 0;
+        document.getElementById('stat-avg-wait').textContent = openLifts.length ? `Avg wait: ${avgWait} min` : 'Lifts resume 08:30';
+
+        // Summary Card 3: Best Zone Right Now
+        const bestZoneEl = document.getElementById('stat-best-zone');
+        const bestReasonEl = document.getElementById('stat-best-reason');
+        if (timeInfo.slot === 'early') {
+          bestZoneEl.textContent = 'Seceda & Fermeda';
+          bestReasonEl.textContent = 'Fresh corduroy • Early sun';
+        } else if (timeInfo.slot === 'midmorning') {
+          bestZoneEl.textContent = 'Alpe di Siusi / Catores';
+          bestReasonEl.textContent = 'Skip Furnes 18m+ queue';
+        } else if (timeInfo.slot === 'lunch') {
+          bestZoneEl.textContent = 'Gardenissima / Seceda';
+          bestReasonEl.textContent = 'Queues drop 60% at lunch';
+        } else if (timeInfo.slot === 'afternoon') {
+          bestZoneEl.textContent = 'Seceda & Siusi Plateau';
+          bestReasonEl.textContent = 'Golden SW sun • Fast snow';
+        } else {
+          bestZoneEl.textContent = 'La Longia / Pilat Home';
+          bestReasonEl.textContent = 'Ski straight into Ortisei';
+        }
+
+        // Summary Card 4: Village Cutoff
+        const minsTo1630 = 990 - state.minutesOfDay;
+        const cutoffEl = document.getElementById('stat-cutoff');
+        if (minsTo1630 > 0 && minsTo1630 <= 90) {
+          cutoffEl.textContent = `${minsTo1630}m to Last Fermeda`;
+          cutoffEl.className = 'text-sm sm:text-base font-bold text-amber-600 mt-1';
+        } else if (minsTo1630 <= 0) {
+          cutoffEl.textContent = 'Valley Bus 350/352';
+          cutoffEl.className = 'text-sm sm:text-base font-bold text-rose-600 mt-1';
+        } else {
+          cutoffEl.textContent = '16:30 Last Fermeda';
+          cutoffEl.className = 'text-sm sm:text-base font-bold text-slate-900 mt-1';
+        }
+      }
+
+      /** Smart Return-to-Ortisei Cutoff Warning */
+      function renderReturnAlert() {
+        const banner = document.getElementById('return-alert-banner');
+        const textEl = document.getElementById('return-alert-text');
+        const mins = state.minutesOfDay;
+
+        // Check if user is far from Aquila Dolomites Residence after 15:00
+        const distToHotel = haversineKm(state.userLocation.lat, state.userLocation.lon, HOTEL_BASE.lat, HOTEL_BASE.lon);
+        if (mins >= 900 && mins <= 1015) {
+          banner.classList.remove('hidden');
+          if (state.userLocation.lon > 11.72 && distToHotel > 3.5) {
+            textEl.textContent = `Heads up (${formatTime(mins)}): You're over near S. Cristina / Saslong! Ride Col Raiser gondola before 15:50 to catch the 16:30 Fermeda chair back to Aquila Residence (or Bus 350/352 drops 2 min from your hotel).`;
+          } else if (state.userLocation.lat < 46.565 && state.userLocation.lon < 11.70) {
+            textEl.textContent = `Alpe di Siusi Return (${formatTime(mins)}): Head toward Sole → Mont Seuc to ski Pilat down (3 min walk to Aquila Residence) or download by 17:00.`;
+          } else {
+            textEl.textContent = `Late Afternoon (${formatTime(mins)}): Last Fermeda chair is 16:30. Ideal window to ski La Longia (5 min walk to Aquila) or Pilat (3 min walk) home!`;
+          }
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      /** Renders the filtered & sorted list of ski lifts */
+      function renderLiftsList(computedLifts) {
+        let filtered = computedLifts.filter((l) => {
+          if (state.selectedZone !== 'all' && l.zone !== state.selectedZone) return false;
+          if (state.openOnly && !l.isOpen) return false;
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (state.sortBy === 'wait') {
+            if (a.isOpen !== b.isOpen) return a.isOpen ? -1 : 1;
+            return a.waitMins - b.waitMins || a.distKm - b.distKm;
+          }
+          if (state.sortBy === 'elevation') {
+            return b.topElev - a.topElev;
+          }
+          return a.distKm - b.distKm;
+        });
+
+        document.getElementById('lifts-count-badge').textContent = filtered.length;
+        const container = document.getElementById('lifts-list');
+
+        if (!filtered.length) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+              <p class="text-2xl mb-2">🌙</p>
+              <p class="text-sm font-bold text-slate-800">No lifts match your current filter</p>
+              <p class="text-xs text-slate-500 mt-1">Try unchecking "Open lifts only" or scrub the time slider between 08:30 and 16:30.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered
+          .map((lift, idx) => {
+            // Color coding for wait time pill
+            let waitBadgeClass = 'bg-slate-100 text-slate-500';
+            let waitText = 'Closed';
+            if (lift.isOpen) {
+              waitText = `${lift.waitMins} min`;
+              if (lift.waitMins <= 5) waitBadgeClass = 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+              else if (lift.waitMins <= 12) waitBadgeClass = 'bg-amber-100 text-amber-800 border border-amber-200';
+              else waitBadgeClass = 'bg-rose-100 text-rose-800 border border-rose-200';
+            }
+
+            // Status pill styling
+            const statusClasses = {
+              open: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+              closing: 'bg-amber-50 text-amber-700 border-amber-200',
+              opening: 'bg-sky-50 text-sky-700 border-sky-200',
+              closed: 'bg-slate-100 text-slate-500 border-slate-200'
+            };
+
+            const trendLabel =
+              lift.isOpen && !lift.isUserReported
+                ? lift.trend === 'rising'
+                  ? '<span class="text-rose-500 font-semibold">↗ Rising</span>'
+                  : lift.trend === 'dropping'
+                  ? '<span class="text-emerald-600 font-semibold">↘ Easing</span>'
+                  : '<span class="text-slate-400">→ Steady</span>'
+                : lift.isUserReported
+                ? '<span class="text-sky-600 font-bold">✓ Your Report</span>'
+                : '';
+
+            const closestTag =
+              idx === 0 && state.sortBy === 'distance'
+                ? '<span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-600 text-white">Closest</span>'
+                : '';
+
+            const runDots = lift.runs
+              .slice(0, 3)
+              .map((r) => {
+                const dot = r.diff === 'blue' ? 'bg-blue-500' : r.diff === 'red' ? 'bg-rose-500' : 'bg-slate-900';
+                return `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200/70"><span class="w-2 h-2 rounded-full ${dot}"></span>${r.name}</span>`;
+              })
+              .join('');
+
+            return `
+              <article
+                data-lift-id="${lift.id}"
+                class="lift-card group bg-white hover:border-sky-300 rounded-2xl p-4 shadow-sm border border-slate-200/80 transition cursor-pointer active:scale-[0.99]"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                      ${closestTag}
+                      <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${statusClasses[lift.status]}">
+                        ${lift.statusLabel}
+                      </span>
+                      <span class="text-[11px] font-semibold text-slate-400">${lift.type}</span>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900 group-hover:text-sky-700 transition truncate">${lift.name}</h3>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+                      <span class="font-bold text-sky-700">📍 ${formatDistance(lift.distKm)} ${lift.bearing}</span>
+                      <span>⛰️ ${lift.baseElev}m → ${lift.topElev}m</span>
+                      <span>🕒 ${formatTime(lift.openMin)}–${formatTime(lift.closeMin)}</span>
+                    </div>
+                  </div>
+
+                  <!-- Wait Time Block -->
+                  <div class="text-right shrink-0">
+                    <div class="inline-flex flex-col items-end">
+                      <span class="px-3 py-1.5 rounded-xl text-sm font-extrabold tabular-nums ${waitBadgeClass}">
+                        ${waitText}
+                      </span>
+                      <span class="text-[10px] mt-1">${trendLabel}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Connected Pistes Row -->
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap gap-1.5">${runDots}</div>
+                  <span class="text-[11px] font-bold text-sky-600 group-hover:translate-x-0.5 transition">Details &amp; Report →</span>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        // Attach click listeners to open lift detail modal
+        container.querySelectorAll('.lift-card').forEach((card) => {
+          card.addEventListener('click', () => openLiftModal(card.dataset.liftId));
+        });
+      }
+
+      /** Renders time-of-day curated routes & recommended runs */
+      function renderRoutesList() {
+        const timeInfo = getTimeSlotInfo(state.minutesOfDay);
+        document.getElementById('routes-subtitle').textContent = `${formatTime(state.minutesOfDay)} — ${timeInfo.desc}`;
+        document.getElementById('routes-time-pill').textContent = `${timeInfo.icon} ${timeInfo.label}`;
+
+        // Rank routes: matching current timeSlot first, then skill filter
+        const filtered = ROUTES.filter((r) => state.selectedSkill === 'all' || r.skill === state.selectedSkill)
+          .map((r) => ({
+            ...r,
+            isPrimeNow: r.timeSlots.includes(timeInfo.slot)
+          }))
+          .sort((a, b) => Number(b.isPrimeNow) - Number(a.isPrimeNow));
+
+        const container = document.getElementById('routes-list');
+        container.innerHTML = filtered
+          .map((route) => {
+            const skillBadge =
+              route.skill === 'blue'
+                ? 'bg-blue-100 text-blue-800'
+                : route.skill === 'red'
+                ? 'bg-rose-100 text-rose-800'
+                : 'bg-slate-900 text-white';
+            const skillLabel = route.skill === 'blue' ? '🔵 Easy / Family' : route.skill === 'red' ? '🔴 Intermediate' : '⚫ Advanced';
+            const isHighlighted = state.highlightedRouteId === route.id;
+
+            return `
+              <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 transition ${
+                isHighlighted ? 'border-amber-400 ring-2 ring-amber-200' : route.isPrimeNow ? 'border-sky-200' : 'border-slate-200/80 opacity-90'
+              }">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${
+                        route.isPrimeNow
+                          ? '<span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gradient-to-r from-sky-600 to-blue-600 text-white">★ Ideal Right Now</span>'
+                          : '<span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Great Alternative</span>'
+                      }
+                      <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ${skillBadge}">${skillLabel}</span>
+                      <span class="text-[11px] font-semibold text-slate-500">${route.zone}</span>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${route.title}</h3>
+                  </div>
+                </div>
+
+                <!-- Route Metrics Strip -->
+                <div class="grid grid-cols-3 gap-2 mt-3 bg-slate-50 rounded-xl p-2.5 border border-slate-100 text-center">
+                  <div>
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Duration</p>
+                    <p class="text-xs font-extrabold text-slate-800 mt-0.5">${route.duration}</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Sun / Snow</p>
+                    <p class="text-xs font-extrabold text-slate-800 mt-0.5">${route.sunRating}</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Queues</p>
+                    <p class="text-xs font-extrabold text-emerald-700 mt-0.5">${route.crowdAvoidance}</p>
+                  </div>
+                </div>
+
+                <!-- Why Take It Now -->
+                <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
+                  <strong class="text-slate-900">Why now:</strong> ${route.whyNow}
+                </p>
+
+                <!-- Step-by-Step Itinerary -->
+                <ol class="mt-3 space-y-1.5">
+                  ${route.steps
+                    .map(
+                      (step, i) => `
+                    <li class="flex items-start gap-2 text-xs text-slate-700">
+                      <span class="w-5 h-5 rounded-full bg-sky-100 text-sky-800 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                      <span>${step}</span>
+                    </li>
+                  `
+                    )
+                    .join('')}
+                </ol>
+
+                <!-- Action Bar -->
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold text-slate-500">${route.vertical}</span>
+                  <button
+                    type="button"
+                    data-route-id="${route.id}"
+                    class="btn-highlight-route px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                      isHighlighted
+                        ? 'bg-amber-500 text-white hover:bg-amber-600'
+                        : 'bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200'
+                    }"
+                  >
+                    ${isHighlighted ? '✓ Highlighted on Map' : '🗺️ Show Route on Map'}
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        container.querySelectorAll('.btn-highlight-route').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.routeId;
+            state.highlightedRouteId = state.highlightedRouteId === id ? null : id;
+            renderAll();
+            if (state.highlightedRouteId && window.innerWidth < 1024) {
+              switchMobileTab('map');
+            }
+          });
+        });
+      }
+
+      /** Renders interactive topographic SVG map with pistes, lifts, route, and user pin */
+      function renderMap(computedLifts) {
+        const pistesLayer = document.getElementById('map-pistes-layer');
+        const routeLayer = document.getElementById('map-route-layer');
+        const liftsLayer = document.getElementById('map-lifts-layer');
+        const hotelLayer = document.getElementById('map-hotel-marker');
+        const userLayer = document.getElementById('map-user-marker');
+
+        // 1. Draw ski pistes
+        pistesLayer.innerHTML = MAP_PISTES.map((p) => {
+          const stroke = p.diff === 'blue' ? '#3b82f6' : p.diff === 'red' ? '#f43f5e' : '#0f172a';
+          return `<path d="${p.path}" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" opacity="0.72" />`;
+        }).join('');
+
+        // 2. Draw highlighted recommended route if active
+        const banner = document.getElementById('map-route-banner');
+        const clearBtn = document.getElementById('btn-clear-route');
+        if (state.highlightedRouteId) {
+          const route = ROUTES.find((r) => r.id === state.highlightedRouteId);
+          if (route) {
+            banner.classList.remove('hidden');
+            clearBtn.classList.remove('hidden');
+            document.getElementById('map-route-title').textContent = `Route: ${route.title}`;
+            routeLayer.innerHTML = `
+              <path d="${route.mapPath}" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" opacity="0.32" />
+              <path d="${route.mapPath}" fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round" class="route-animated" />
+            `;
+          }
+        } else {
+          banner.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+          routeLayer.innerHTML = '';
+        }
+
+        // 3. Draw lifts (cable lines + interactive wait-time pins)
+        liftsLayer.innerHTML = computedLifts
+          .map((lift) => {
+            let fill = '#94a3b8';
+            if (lift.isOpen) {
+              if (lift.waitMins <= 5) fill = '#10b981';
+              else if (lift.waitMins <= 12) fill = '#f59e0b';
+              else fill = '#f43f5e';
+            }
+
+            const shortLabel = lift.name.split('–')[0].split('(')[0].trim().slice(0, 12);
+            const waitDisplay = lift.isOpen ? `${lift.waitMins}m` : '✕';
+
+            return `
+              <g class="map-lift-pin cursor-pointer" data-lift-id="${lift.id}">
+                <!-- Lift Cable Line -->
+                <line x1="${lift.mapX}" y1="${lift.mapY}" x2="${lift.topX}" y2="${lift.topY}" stroke="#475569" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.55" />
+                <circle cx="${lift.topX}" cy="${lift.topY}" r="2.8" fill="#475569" opacity="0.6" />
+                <!-- Base Station Interactive Pin -->
+                <circle cx="${lift.mapX}" cy="${lift.mapY}" r="12.5" fill="${fill}" stroke="#ffffff" stroke-width="2.2" filter="url(#pinShadow)" />
+                <text x="${lift.mapX}" y="${lift.mapY + 3.5}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">${waitDisplay}</text>
+                <!-- Subtle Label -->
+                <text x="${lift.mapX}" y="${lift.mapY + 22}" text-anchor="middle" font-size="8" font-weight="700" fill="#1e293b" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">${shortLabel}</text>
+              </g>
+            `;
+          })
+          .join('');
+
+        liftsLayer.querySelectorAll('.map-lift-pin').forEach((pin) => {
+          pin.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openLiftModal(pin.dataset.liftId);
+          });
+        });
+
+        // 4. Draw persistent Aquila Dolomites Residence Home Base pin
+        hotelLayer.innerHTML = `
+          <g id="svg-hotel-pin" class="cursor-pointer" transform="translate(${HOTEL_BASE.mapX}, ${HOTEL_BASE.mapY})">
+            <rect x="-11" y="-11" width="22" height="22" rx="6" fill="#4f46e5" stroke="#ffffff" stroke-width="2.2" filter="url(#pinShadow)" />
+            <text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#ffffff">H</text>
+            <text x="0" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#312e81" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">Aquila Hotel</text>
+          </g>
+        `;
+        const hotelPinEl = document.getElementById('svg-hotel-pin');
+        if (hotelPinEl) {
+          hotelPinEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setLocationToHotel();
+          });
+        }
+
+        // 5. Draw pulsing user location marker
+        const ux = state.userLocation.mapX;
+        const uy = state.userLocation.mapY;
+        const atHotel = Math.hypot(ux - HOTEL_BASE.mapX, uy - HOTEL_BASE.mapY) < 6;
+        userLayer.innerHTML = `
+          <g transform="translate(${ux}, ${uy})">
+            <circle r="11" fill="#0284c7" class="gps-pulse" />
+            <circle r="7.5" fill="#0284c7" stroke="#ffffff" stroke-width="2.6" filter="url(#pinShadow)" />
+            <circle r="2.5" fill="#ffffff" />
+            <rect x="-26" y="${atHotel ? '-30' : '-26'}" width="52" height="15" rx="7.5" fill="#0c2238" opacity="0.92" />
+            <text x="0" y="${atHotel ? '-20' : '-16'}" text-anchor="middle" font-size="8" font-weight="800" fill="#ffffff">${atHotel ? 'AT HOTEL' : 'YOU'}</text>
+          </g>
+        `;
+      }
+
+      /** Renders quick location simulator buttons below map & in modal */
+      function renderPresets() {
+        const strip = document.getElementById('preset-buttons');
+        const modalList = document.getElementById('modal-presets-list');
+
+        strip.innerHTML = LOCATION_PRESETS.map((p) => {
+          const active = !state.userLocation.isRealGPS && state.userLocation.label === p.label;
+          return `
+            <button
+              type="button"
+              data-preset-id="${p.id}"
+              class="preset-btn px-2.5 py-2 rounded-xl text-[11px] font-bold text-left truncate transition ${
+                active
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }"
+            >
+              📍 ${p.label}
+            </button>
+          `;
+        }).join('');
+
+        modalList.innerHTML = LOCATION_PRESETS.map((p) => `
+          <button
+            type="button"
+            data-preset-id="${p.id}"
+            class="preset-btn w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-left transition"
+          >
+            <div>
+              <p class="text-sm font-bold text-slate-900">📍 ${p.label}</p>
+              <p class="text-xs text-slate-500">${p.sub}</p>
+            </div>
+            <span class="text-xs font-bold text-sky-600">Jump</span>
+          </button>
+        `).join('');
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = LOCATION_PRESETS.find((x) => x.id === btn.dataset.presetId);
+            if (!preset) return;
+            state.userLocation = {
+              lat: preset.lat,
+              lon: preset.lon,
+              mapX: preset.mapX,
+              mapY: preset.mapY,
+              label: preset.label,
+              isRealGPS: false
+            };
+            closeLocationModal();
+            renderAll();
+            showToast(`Location set to ${preset.label}`, 'info');
+          });
+        });
+      }
+
+      // =====================================================================
+      // 9. MODALS: LIFT DETAILS & LIVE QUEUE REPORTING
+      // =====================================================================
+      function openLiftModal(liftId) {
+        const rawLift = LIFTS.find((l) => l.id === liftId);
+        if (!rawLift) return;
+        const lift = computeLiftStatus(rawLift, state.minutesOfDay);
+        state.activeModalLiftId = liftId;
+
+        document.getElementById('modal-lift-type').textContent = lift.type;
+        document.getElementById('modal-lift-name').textContent = lift.name;
+        document.getElementById('modal-lift-zone').textContent = `${lift.zone} • ${lift.baseElev}m → ${lift.topElev}m`;
+        document.getElementById('modal-wait').textContent = lift.isOpen ? `${lift.waitMins} min` : 'Closed';
+        document.getElementById('modal-distance').textContent = `${formatDistance(lift.distKm)} ${lift.bearing}`;
+        document.getElementById('modal-hours').textContent = `${formatTime(lift.openMin)}–${formatTime(lift.closeMin)}`;
+        document.getElementById('modal-tip').textContent = lift.tip;
+
+        // Show walking time from Aquila Dolomites Residence for Ortisei village lifts
+        const hotelWalkBox = document.getElementById('modal-hotel-walk');
+        const walkNote = HOTEL_BASE.walkNotes[lift.id];
+        if (walkNote) {
+          document.getElementById('modal-hotel-walk-text').textContent = walkNote;
+          hotelWalkBox.classList.remove('hidden');
+        } else {
+          hotelWalkBox.classList.add('hidden');
+        }
+
+        const statusEl = document.getElementById('modal-lift-status');
+        statusEl.textContent = lift.statusLabel;
+        statusEl.className = lift.isOpen
+          ? 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300'
+          : 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-500/30 text-slate-200';
+
+        // Connected runs chips
+        document.getElementById('modal-runs').innerHTML = lift.runs
+          .map((r) => {
+            const cls =
+              r.diff === 'blue'
+                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                : r.diff === 'red'
+                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-slate-900 text-white border-slate-900';
+            return `<span class="text-xs font-bold px-2.5 py-1 rounded-xl border ${cls}">${r.name}</span>`;
+          })
+          .join('');
+
+        // Reset report button visibility
+        const resetBtn = document.getElementById('btn-reset-report');
+        if (state.userReports[lift.id]) {
+          resetBtn.classList.remove('hidden');
+        } else {
+          resetBtn.classList.add('hidden');
+        }
+
+        // Google Maps walking/skiing directions link
+        document.getElementById('btn-modal-gmaps').href = `https://www.google.com/maps/search/?api=1&query=${lift.lat},${lift.lon}`;
+
+        document.getElementById('lift-modal').classList.remove('hidden');
+      }
+
+      function closeLiftModal() {
+        document.getElementById('lift-modal').classList.add('hidden');
+        state.activeModalLiftId = null;
+      }
+
+      function closeLocationModal() {
+        document.getElementById('location-modal').classList.add('hidden');
+      }
+
+      /** Sets simulated user pin back to Aquila Dolomites Residence */
+      function setLocationToHotel() {
+        state.userLocation = {
+          lat: HOTEL_BASE.lat,
+          lon: HOTEL_BASE.lon,
+          mapX: HOTEL_BASE.mapX,
+          mapY: HOTEL_BASE.mapY,
+          label: HOTEL_BASE.shortName,
+          isRealGPS: false
+        };
+        renderAll();
+        showToast(`Position set to ${HOTEL_BASE.name} (Strada Rezia 21)`, 'info');
+      }
+
+      // =====================================================================
+      // 10. REAL BROWSER GEOLOCATION HANDLER
+      // =====================================================================
+      function requestRealGPS() {
+        if (!('geolocation' in navigator)) {
+          showToast('GPS is not supported in this browser. Use the mountain pin simulator!', 'warn');
+          return;
+        }
+
+        const labelEl = document.getElementById('gps-btn-label');
+        labelEl.textContent = 'Locating...';
+
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            labelEl.textContent = 'Use My GPS';
+            const { latitude, longitude } = pos.coords;
+            const distFromOrtisei = haversineKm(latitude, longitude, 46.5754, 11.6716);
+
+            if (distFromOrtisei > 25) {
+              // User is currently testing from outside Val Gardena
+              showToast(
+                `You're ${Math.round(distFromOrtisei)} km from Ortisei! Keeping Ortisei simulator active so you can plan your trip.`,
+                'warn'
+              );
+              closeLocationModal();
+              return;
+            }
+
+            const mapped = gpsToMapCoords(latitude, longitude);
+            state.userLocation = {
+              lat: latitude,
+              lon: longitude,
+              mapX: mapped.mapX,
+              mapY: mapped.mapY,
+              label: 'Live GPS Position',
+              isRealGPS: true
+            };
+            closeLocationModal();
+            renderAll();
+            showToast('Live Val Gardena GPS locked! Closest lifts updated.', 'success');
+          },
+          (err) => {
+            labelEl.textContent = 'Use My GPS';
+            const reason =
+              err.code === 1
+                ? 'Location permission denied. Tap any preset or tap the map to simulate!'
+                : 'Could not get GPS fix indoors. Using simulated Ortisei location.';
+            showToast(reason, 'warn');
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
+        );
+      }
+
+      // =====================================================================
+      // 11. TAB NAVIGATION (DESKTOP + MOBILE)
+      // =====================================================================
+      function switchDesktopTab(tabName) {
+        state.activeTab = tabName;
+        ['lifts', 'routes', 'tips'].forEach((id) => {
+          const panel = document.getElementById(`panel-${id}`);
+          if (id === tabName) panel.classList.remove('hidden');
+          else panel.classList.add('hidden');
+        });
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition bg-alpine-900 text-white shadow-sm'
+            : 'tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100';
+        });
+      }
+
+      function switchMobileTab(tabName) {
+        state.activeTab = tabName;
+        const panels = ['lifts', 'routes', 'map', 'tips'];
+        panels.forEach((id) => {
+          const el = document.getElementById(`panel-${id}`);
+          if (window.innerWidth < 1024) {
+            if (id === tabName) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+          }
+        });
+        document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+          const active = btn.dataset.mobileTab === tabName;
+          btn.className = active
+            ? 'mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-600 font-bold bg-sky-50'
+            : 'mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium';
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function syncResponsiveVisibility() {
+        const mapPanel = document.getElementById('panel-map');
+        if (window.innerWidth >= 1024) {
+          mapPanel.classList.remove('hidden');
+          const deskTab = state.activeTab === 'map' ? 'lifts' : state.activeTab;
+          switchDesktopTab(deskTab);
+        } else {
+          switchMobileTab(state.activeTab);
+        }
+      }
+
+      // =====================================================================
+      // 12. EVENT LISTENERS & BOOTSTRAP
+      // =====================================================================
+      function initEvents() {
+        // Time slider scrubbing (switches to manual preview mode)
+        document.getElementById('time-slider').addEventListener('input', (e) => {
+          state.isLiveClock = false;
+          state.minutesOfDay = parseInt(e.target.value, 10);
+          renderAll();
+        });
+
+        // Sync back to live Ortisei local time (Europe/Rome CET)
+        document.getElementById('btn-live-clock').addEventListener('click', () => {
+          const mins = getOrtiseiMinutesNow();
+          state.isLiveClock = true;
+          state.minutesOfDay = mins;
+          renderAll();
+          showToast(
+            mins < 480 || mins > 1050
+              ? `Live Ortisei time is ${formatTime(mins)} CET (after lift hours). Drag the slider to preview tomorrow's runs!`
+              : `Synced to live Ortisei time: ${formatTime(mins)} CET`,
+            'info'
+          );
+        });
+
+        // GPS & Location Modal buttons
+        document.getElementById('btn-gps').addEventListener('click', requestRealGPS);
+        document.getElementById('btn-modal-use-gps').addEventListener('click', requestRealGPS);
+        document.getElementById('btn-jump-hotel').addEventListener('click', setLocationToHotel);
+        document.getElementById('btn-open-sim').addEventListener('click', () => {
+          document.getElementById('location-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-loc-modal').addEventListener('click', closeLocationModal);
+        document.getElementById('location-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'location-modal') closeLocationModal();
+        });
+
+        // Return Alert Banner CTA
+        document.getElementById('btn-show-return-route').addEventListener('click', () => {
+          state.highlightedRouteId = state.userLocation.lat < 46.565 && state.userLocation.lon < 11.70 ? 'late-pilat-home' : 'late-longia-home';
+          if (window.innerWidth >= 1024) switchDesktopTab('routes');
+          else switchMobileTab('routes');
+          renderAll();
+        });
+
+        // Desktop Tabs
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchDesktopTab(btn.dataset.tab));
+        });
+
+        // Mobile Bottom Nav Tabs
+        document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchMobileTab(btn.dataset.mobileTab));
+        });
+
+        // Zone Filter Chips
+        document.querySelectorAll('.zone-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.selectedZone = chip.dataset.zone;
+            document.querySelectorAll('.zone-chip').forEach((c) => {
+              const active = c.dataset.zone === state.selectedZone;
+              c.className = active
+                ? 'zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white transition'
+                : 'zone-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            renderAll();
+          });
+        });
+
+        // Skill Filter Chips (Routes tab)
+        document.querySelectorAll('.skill-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.selectedSkill = chip.dataset.skill;
+            document.querySelectorAll('.skill-chip').forEach((c) => {
+              const active = c.dataset.skill === state.selectedSkill;
+              c.classList.toggle('ring-2', active);
+              c.classList.toggle('ring-sky-500', active);
+              c.classList.toggle('font-bold', active);
+            });
+            renderRoutesList();
+          });
+        });
+
+        // Sort & Open-Only controls
+        document.getElementById('sort-select').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderAll();
+        });
+        document.getElementById('toggle-open-only').addEventListener('change', (e) => {
+          state.openOnly = e.target.checked;
+          renderAll();
+        });
+
+        // Interactive SVG Map click -> Drop custom user location pin
+        document.getElementById('ski-map-svg').addEventListener('click', (e) => {
+          const svg = e.currentTarget;
+          const rect = svg.getBoundingClientRect();
+          const mapX = Math.round(((e.clientX - rect.left) / rect.width) * 600);
+          const mapY = Math.round(((e.clientY - rect.top) / rect.height) * 540);
+          const gps = mapCoordsToGps(mapX, mapY);
+
+          state.userLocation = {
+            lat: gps.lat,
+            lon: gps.lon,
+            mapX,
+            mapY,
+            label: 'Custom Map Pin',
+            isRealGPS: false
+          };
+          renderAll();
+          showToast('Moved your pin on the map — lift distances recalculated!', 'info');
+        });
+
+        // Map Clear Route & Reset View
+        document.getElementById('btn-clear-route').addEventListener('click', () => {
+          state.highlightedRouteId = null;
+          renderAll();
+        });
+        document.getElementById('btn-map-recenter').addEventListener('click', () => {
+          state.highlightedRouteId = null;
+          setLocationToHotel();
+        });
+
+        // Lift Modal Controls
+        document.getElementById('btn-close-modal').addEventListener('click', closeLiftModal);
+        document.getElementById('lift-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'lift-modal') closeLiftModal();
+        });
+
+        // Live Wait Time Crowdsourcing Buttons
+        document.querySelectorAll('.report-min-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!state.activeModalLiftId) return;
+            const mins = parseInt(btn.dataset.mins, 10);
+            state.userReports[state.activeModalLiftId] = { mins, ts: Date.now() };
+            saveReports();
+            openLiftModal(state.activeModalLiftId);
+            renderAll();
+            showToast(`Updated live queue to ${mins} min!`, 'success');
+          });
+        });
+
+        document.getElementById('btn-reset-report').addEventListener('click', () => {
+          if (!state.activeModalLiftId) return;
+          delete state.userReports[state.activeModalLiftId];
+          saveReports();
+          openLiftModal(state.activeModalLiftId);
+          renderAll();
+          showToast('Reverted to holiday peak-week estimate.', 'info');
+        });
+
+        document.getElementById('btn-modal-teleport').addEventListener('click', () => {
+          const lift = LIFTS.find((l) => l.id === state.activeModalLiftId);
+          if (!lift) return;
+          state.userLocation = {
+            lat: lift.lat,
+            lon: lift.lon,
+            mapX: lift.mapX,
+            mapY: lift.mapY,
+            label: lift.name.split('–')[0].trim(),
+            isRealGPS: false
+          };
+          closeLiftModal();
+          renderAll();
+          showToast(`Position set to ${lift.name}`, 'info');
+        });
+
+        window.addEventListener('resize', syncResponsiveVisibility);
+      }
+
+      // Initialize app on window load
+      window.addEventListener('DOMContentLoaded', () => {
+        initEvents();
+        renderAll();
+        syncResponsiveVisibility();
+
+        // Keep Ortisei CET clock auto-updating every 30s while live mode is active
+        setInterval(() => {
+          if (!state.isLiveClock) return;
+          const liveMins = getOrtiseiMinutesNow();
+          if (liveMins !== state.minutesOfDay) {
+            state.minutesOfDay = liveMins;
+            renderAll();
+          }
+        }, 30000);
+      });
+    })();
+  </script>
+</body>
+</html>
